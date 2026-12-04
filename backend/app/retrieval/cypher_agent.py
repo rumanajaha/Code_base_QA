@@ -10,6 +10,7 @@ from neo4j.exceptions import DriverError, Neo4jError
 from pydantic import BaseModel
 
 from app.generation import llm_client
+from app.generation.prompts import CONTEXT_TOKEN_BUDGET, fit_items_to_budget
 from app.indexing.graph_store import (
     CypherExecutionError,
     CypherRejected,
@@ -163,31 +164,26 @@ def _rows_to_items(
     for chunk_list in chunks_by_name.values():
         chunk_list.sort(key=lambda c: c.start_line)
 
-    items: list[RetrievedItem] = []
-    used_tokens = 0
+    candidates: list[RetrievedItem] = []
     for name in ordered_names:
         for chunk in chunks_by_name.get(name, ()):
-            chunk_tokens = len(chunk.code) // 4
-            if used_tokens + chunk_tokens > token_budget:
-                return items
-            used_tokens += chunk_tokens
-            items.append(
+            candidates.append(
                 RetrievedItem(
                     chunk=chunk,
                     score=None,
                     source="graph",
                     via=None,
-                    rank=len(items) + 1,
+                    rank=len(candidates) + 1,
                 )
             )
 
-    return items
+    return fit_items_to_budget(candidates, token_budget=token_budget)
 
 
 def run_graph_agent(
     repo_id: str,
     question: str,
-    token_budget: int = 3000,
+    token_budget: int = CONTEXT_TOKEN_BUDGET,
     max_rows: int = 20,
     include_module_hint: bool = True,
 ) -> AgentResult:

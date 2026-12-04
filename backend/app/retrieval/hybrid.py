@@ -1,12 +1,9 @@
 """Hybrid semantic and graph retrieval strategy."""
 
+from app.generation.prompts import CONTEXT_TOKEN_BUDGET, fit_items_to_budget
 from app.indexing.vector_store import VectorStore
 from app.models import RetrievedItem
 from app.retrieval.graph_expand import expand_neighbors
-
-
-def _estimate_tokens(item: RetrievedItem) -> int:
-    return len(item.chunk.code) // 4
 
 
 def retrieve_hybrid(
@@ -16,7 +13,7 @@ def retrieve_hybrid(
     m: int = 4,
     direction: str = "both",
     include_imports: bool = False,
-    token_budget: int = 3000,
+    token_budget: int = CONTEXT_TOKEN_BUDGET,
 ) -> list[RetrievedItem]:
     """Retrieve code chunks using semantic search and graph expansion."""
     store = VectorStore(repo_id)
@@ -53,21 +50,4 @@ def retrieve_hybrid(
             seen_ids.add(item.chunk.id)
             merged.append(item)
 
-    total_tokens = sum(_estimate_tokens(item) for item in merged)
-    has_seed = any(item.source == "semantic" for item in merged)
-    min_items = 1 if has_seed else 0
-
-    while len(merged) > min_items and total_tokens > token_budget:
-        dropped = merged.pop()
-        total_tokens -= _estimate_tokens(dropped)
-
-    return [
-        RetrievedItem(
-            chunk=item.chunk,
-            score=item.score,
-            source=item.source,
-            via=item.via,
-            rank=rank,
-        )
-        for rank, item in enumerate(merged, start=1)
-    ]
+    return fit_items_to_budget(merged, token_budget=token_budget)

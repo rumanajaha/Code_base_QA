@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     NEO4J_URI: str = "bolt://localhost:7687"
     NEO4J_USER: str = "neo4j"
     NEO4J_PASSWORD: str = "password"
+    NEO4J_READONLY_USER: str = ""
+    NEO4J_READONLY_PASSWORD: str = ""
     CHROMA_PATH: str = "./data/chroma"
     REPOS_DIR: str = "./data/repos"
     CORS_ORIGINS: str = "http://localhost:5173"

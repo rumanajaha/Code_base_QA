@@ -14,6 +14,7 @@ from app.retrieval.cypher_guard import validate_cypher
 logger = logging.getLogger(__name__)
 
 _driver: Driver | None = None
+_readonly_driver: Driver | None = None
 BATCH_SIZE = 500
 _READONLY_RESULT_KEYS = ("qualified_name", "file_path", "start_line", "end_line")
 
@@ -37,12 +38,28 @@ def get_driver() -> Driver:
     return _driver
 
 
+def get_readonly_driver() -> Driver:
+    """Return a dedicated read-only Neo4j driver if restricted credentials are set."""
+    global _readonly_driver
+    if settings.NEO4J_READONLY_USER and settings.NEO4J_READONLY_PASSWORD:
+        if _readonly_driver is None:
+            _readonly_driver = GraphDatabase.driver(
+                settings.NEO4J_URI,
+                auth=(settings.NEO4J_READONLY_USER, settings.NEO4J_READONLY_PASSWORD),
+            )
+        return _readonly_driver
+    return get_driver()
+
+
 def close_driver() -> None:
-    """Close and reset the active Neo4j driver connection."""
-    global _driver
+    """Close and reset active Neo4j driver connections."""
+    global _driver, _readonly_driver
     if _driver is not None:
         _driver.close()
         _driver = None
+    if _readonly_driver is not None:
+        _readonly_driver.close()
+        _readonly_driver = None
 
 
 def _chunk_list(items: Sequence[Any], size: int) -> list[Sequence[Any]]:
@@ -541,6 +558,9 @@ def run_readonly_cypher(
     driver: Driver | None = None,
 ) -> list[dict[str, str | int]]:
     """Validate and execute a read-only Cypher query inside a Neo4j read transaction."""
+    if not isinstance(repo_id, str) or not repo_id.strip():
+        raise CypherRejected("Missing repo_id")
+
     ok, error_message, cleaned_query = validate_cypher(query)
     if not ok:
         raise CypherRejected(error_message or "Cypher query rejected")
@@ -550,7 +570,7 @@ def run_readonly_cypher(
     if timeout_s <= 0:
         raise CypherExecutionError("timeout_s must be positive")
 
-    drv = driver or get_driver()
+    drv = driver or get_readonly_driver()
 
     @unit_of_work(timeout=timeout_s)
     def _read_tx(tx: ManagedTransaction) -> list[dict[str, str | int]]:
@@ -578,7 +598,7 @@ def list_file_paths(
     """Return sorted File.path values for a repository, bounded by limit."""
     if limit <= 0:
         return []
-    drv = driver or get_driver()
+    drv = driver or get_readonly_driver()
     query = """
     MATCH (f:File {repo_id: $repo_id})
     WHERE f.path IS NOT NULL

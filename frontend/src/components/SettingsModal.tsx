@@ -88,9 +88,6 @@ export default function SettingsModal({
               <option value="hybrid">
                 Hybrid (Semantic + Dependency Graph - recommended)
               </option>
-              <option value="adaptive">
-                Adaptive (Chooses strategy automatically)
-              </option>
               <option value="semantic">
                 Semantic (Vector search by meaning)
               </option>
@@ -105,7 +102,7 @@ export default function SettingsModal({
               </option>
             </select>
             <span className="settings-hint">
-              Adaptive will automatically switch to Hybrid if not yet supported on your backend.
+              Hybrid combines ChromaDB semantic search with Neo4j dependency expansion.
             </span>
           </div>
 

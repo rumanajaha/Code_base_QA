@@ -4,11 +4,6 @@ import type { Mode, Repository } from "../types";
 
 const modeOptions: { value: Mode; label: string; description: string }[] = [
   {
-    value: "adaptive",
-    label: "Adaptive",
-    description: "Chooses the right retrieval for your question",
-  },
-  {
     value: "hybrid",
     label: "Hybrid",
     description: "Semantic search + dependency graph",
@@ -120,7 +115,7 @@ export default function ChatComposer({
               }
             >
               <Sparkles size={14} />
-              {modeOptions.find((m) => m.value === mode)?.label}
+              {modeOptions.find((m) => m.value === mode)?.label ?? mode}
               <ChevronDown size={13} />
             </button>
             {showMode && (
@@ -144,7 +139,7 @@ export default function ChatComposer({
                       <span>
                         <strong>
                           {m.label}
-                          {m.value === "adaptive" && (
+                          {m.value === "hybrid" && (
                             <small>Recommended</small>
                           )}
                         </strong>

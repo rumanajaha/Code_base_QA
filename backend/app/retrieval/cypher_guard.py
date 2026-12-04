@@ -62,6 +62,17 @@ ALLOWED_LABELS = {"Function", "Class", "File"}
 ALLOWED_REL_TYPES = {"CALLS", "CONTAINS", "IMPORTS"}
 MAX_QUERY_LENGTH = 1500
 
+_CLAUSE_BOUNDARY_RE = re.compile(
+    r"\b(?:OPTIONAL\s+MATCH|MATCH|WHERE|WITH|RETURN|UNWIND|ORDER\s+BY|SKIP|LIMIT|UNION)\b",
+    re.IGNORECASE,
+)
+_NODE_REPO_BIND_RE = re.compile(r"\brepo_id\s*:\s*\$repo_id\b")
+_ANY_REPO_BIND_RE = re.compile(r"\brepo_id\s*:\s*([^\s,}\)]+)")
+_ANY_REPO_CMP_RE = re.compile(
+    r"\.\s*repo_id\s*(?:=|<>|!=|\bIN\b)\s*([^\s,\)\]]+)",
+    re.IGNORECASE,
+)
+
 
 def _scan_and_strip_literals(query: str) -> tuple[bool, str | None, str]:
     """Reject comments outside literals and build a scan copy without literal contents."""
@@ -200,6 +211,101 @@ def _check_all_relationship_hops(scan_copy: str, max_hops: int) -> str | None:
     return None
 
 
+def _extract_node_patterns_from_segment(segment: str) -> list[str]:
+    """Extract top-level (...) node patterns from a MATCH pattern segment."""
+    nodes: list[str] = []
+    i = 0
+    n = len(segment)
+    bracket_depth = 0
+    brace_depth = 0
+
+    while i < n:
+        ch = segment[i]
+        if ch == "[" and brace_depth == 0:
+            bracket_depth += 1
+        elif ch == "]" and brace_depth == 0 and bracket_depth > 0:
+            bracket_depth -= 1
+        elif ch == "{" and bracket_depth == 0:
+            brace_depth += 1
+        elif ch == "}" and bracket_depth == 0 and brace_depth > 0:
+            brace_depth -= 1
+        elif ch == "(" and bracket_depth == 0 and brace_depth == 0:
+            # Skip function/predicate calls like count(...) or toLower(...).
+            prev_idx = i - 1
+            while prev_idx >= 0 and segment[prev_idx].isspace():
+                prev_idx -= 1
+            is_call = prev_idx >= 0 and (
+                segment[prev_idx].isalnum() or segment[prev_idx] in ("_", ".")
+            )
+            depth = 1
+            start = i
+            j = i + 1
+            while j < n and depth > 0:
+                if segment[j] == "(":
+                    depth += 1
+                elif segment[j] == ")":
+                    depth -= 1
+                j += 1
+            if not is_call and depth == 0:
+                nodes.append(segment[start:j])
+                i = j
+                continue
+        i += 1
+
+    return nodes
+
+
+def _check_repo_scope(scan_copy: str) -> str | None:
+    """Verify every node pattern binds {repo_id: $repo_id} and block literal repo_id filters."""
+    for match in _ANY_REPO_BIND_RE.finditer(scan_copy):
+        if match.group(1) != "$repo_id":
+            return "repo_id must only be bound to $repo_id"
+    for match in _ANY_REPO_CMP_RE.finditer(scan_copy):
+        if match.group(1) != "$repo_id":
+            return "repo_id must only be bound to $repo_id"
+
+    # Collect every MATCH / OPTIONAL MATCH pattern segment across the query.
+    clauses = list(_CLAUSE_BOUNDARY_RE.finditer(scan_copy))
+    node_patterns: list[str] = []
+    for idx, clause in enumerate(clauses):
+        keyword = re.sub(r"\s+", " ", clause.group(0).upper())
+        if keyword not in ("MATCH", "OPTIONAL MATCH"):
+            continue
+        seg_start = clause.end()
+        seg_end = clauses[idx + 1].start() if idx + 1 < len(clauses) else len(scan_copy)
+        node_patterns.extend(_extract_node_patterns_from_segment(scan_copy[seg_start:seg_end]))
+
+    # Also inspect nodes immediately attached to any relationship outside MATCH (e.g. pattern comprehensions).
+    for rel_match in REL_BRACKET_RE.finditer(scan_copy):
+        after = scan_copy[rel_match.end():].lstrip()
+        if after.startswith("("):
+            after_nodes = _extract_node_patterns_from_segment(after)
+            if after_nodes:
+                node_patterns.append(after_nodes[0])
+        before = scan_copy[:rel_match.start()].rstrip()
+        if before.endswith(")"):
+            depth = 0
+            idx = len(before) - 1
+            while idx >= 0:
+                if before[idx] == ")":
+                    depth += 1
+                elif before[idx] == "(":
+                    depth -= 1
+                    if depth == 0:
+                        node_patterns.append(before[idx:])
+                        break
+                idx -= 1
+
+    if not node_patterns:
+        return "Query must match at least one {repo_id: $repo_id} node pattern"
+
+    for node in node_patterns:
+        if not _NODE_REPO_BIND_RE.search(node):
+            return "Every node pattern must include {repo_id: $repo_id}"
+
+    return None
+
+
 def _check_labels_and_relationships(scan_copy: str) -> str | None:
     for rel_match in REL_BRACKET_RE.finditer(scan_copy):
         rel_no_maps = _strip_braced_maps(rel_match.group(1))
@@ -263,13 +369,16 @@ def validate_cypher(
     if not RETURN_RE.search(scan_copy):
         return False, "Query must contain RETURN", ""
 
-    # 6. Require $repo_id and forbid any other parameter names.
+    # 6. Require $repo_id, forbid other params, and enforce per-node repo scoping.
     params = PARAM_TOKEN_RE.findall(scan_copy)
     if "$repo_id" not in params:
         return False, "Missing $repo_id", ""
     other_params = [p for p in params if p != "$repo_id"]
     if other_params:
         return False, f"Only $repo_id parameter is allowed (found {other_params[0]})", ""
+    err = _check_repo_scope(scan_copy)
+    if err:
+        return False, err, ""
 
     # 7. Require LIMIT <= max_limit.
     err = _check_limit(scan_copy, max_limit)

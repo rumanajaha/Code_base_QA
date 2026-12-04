@@ -35,7 +35,6 @@ function readSettings(): Settings {
           ? parsed.displayName
           : DEFAULT_SETTINGS.displayName,
       defaultMode:
-        parsed.defaultMode === "adaptive" ||
         parsed.defaultMode === "hybrid" ||
         parsed.defaultMode === "paper_graph" ||
         parsed.defaultMode === "paper_both" ||

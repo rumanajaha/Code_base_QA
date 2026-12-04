@@ -3,14 +3,18 @@
 import time
 
 from app.generation.citations import parse_citations
-from app.generation.llm_client import generate
-from app.generation.prompts import SYSTEM_PROMPT, build_prompt
+from app.generation.llm_client import generate, track_usage
+from app.generation.prompts import (
+    CONTEXT_TOKEN_BUDGET,
+    SYSTEM_PROMPT,
+    build_prompt,
+    fit_items_to_budget,
+)
 from app.indexing.vector_store import VectorStore
 from app.models import Answer, QueryRequest, RetrievedItem
 from app.retrieval.cypher_agent import run_graph_agent
 from app.retrieval.hybrid import retrieve_hybrid
 
-CONTEXT_TOKEN_BUDGET = 3000
 HYBRID_K = 5
 HYBRID_M = 4
 HYBRID_DIRECTION = "both"
@@ -25,14 +29,32 @@ BASELINE_SYSTEM_PROMPT = (
 )
 
 
+def _attach_llm_usage(trace: dict | None, llm_stats) -> dict | None:
+    """Attach tracked cache/provider metrics to trace when real llm_client calls occurred."""
+    if llm_stats.logical_calls == 0 and llm_stats.provider_requests == 0:
+        return trace
+    merged = dict(trace or {})
+    merged.update(
+        {
+            "cache_hits": llm_stats.cache_hits,
+            "provider_requests": llm_stats.provider_requests,
+            "provider_tokens": llm_stats.provider_tokens,
+            "cached_tokens_saved": llm_stats.cached_tokens_saved,
+        }
+    )
+    merged.setdefault("llm_calls", llm_stats.logical_calls)
+    return merged
+
+
 def answer_baseline(repo_id: str, question: str) -> Answer:
     """Answer without retrieving repository code."""
     started = time.perf_counter()
 
-    text, tokens_used = generate(
-        prompt=question,
-        system=BASELINE_SYSTEM_PROMPT,
-    )
+    with track_usage() as llm_stats:
+        text, tokens_used = generate(
+            prompt=question,
+            system=BASELINE_SYSTEM_PROMPT,
+        )
 
     elapsed_ms = round((time.perf_counter() - started) * 1000)
 
@@ -45,6 +67,7 @@ def answer_baseline(repo_id: str, question: str) -> Answer:
         mode="baseline",
         latency_ms=elapsed_ms,
         tokens_used=tokens_used,
+        trace=_attach_llm_usage(None, llm_stats),
     )
 
 
@@ -57,13 +80,17 @@ def answer_semantic(
     started = time.perf_counter()
 
     store = VectorStore(repo_id)
-    retrieved = store.semantic_search(question, k=k)
+    retrieved = fit_items_to_budget(
+        store.semantic_search(question, k=k),
+        token_budget=CONTEXT_TOKEN_BUDGET,
+    )
 
     prompt = build_prompt(question, retrieved)
-    text, tokens_used = generate(
-        prompt=prompt,
-        system=SYSTEM_PROMPT,
-    )
+    with track_usage() as llm_stats:
+        text, tokens_used = generate(
+            prompt=prompt,
+            system=SYSTEM_PROMPT,
+        )
 
     citations = parse_citations(text, retrieved)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
@@ -77,6 +104,7 @@ def answer_semantic(
         mode="semantic",
         latency_ms=elapsed_ms,
         tokens_used=tokens_used,
+        trace=_attach_llm_usage(None, llm_stats),
     )
 
 
@@ -84,19 +112,23 @@ def answer_hybrid(repo_id: str, question: str) -> Answer:
     """Retrieve code chunks using semantic search and graph expansion, then answer."""
     started = time.perf_counter()
 
-    retrieved = retrieve_hybrid(
-        repo_id=repo_id,
-        question=question,
-        k=HYBRID_K,
-        m=HYBRID_M,
-        direction=HYBRID_DIRECTION,
+    retrieved = fit_items_to_budget(
+        retrieve_hybrid(
+            repo_id=repo_id,
+            question=question,
+            k=HYBRID_K,
+            m=HYBRID_M,
+            direction=HYBRID_DIRECTION,
+        ),
+        token_budget=CONTEXT_TOKEN_BUDGET,
     )
 
     prompt = build_prompt(question, retrieved)
-    text, tokens_used = generate(
-        prompt=prompt,
-        system=SYSTEM_PROMPT,
-    )
+    with track_usage() as llm_stats:
+        text, tokens_used = generate(
+            prompt=prompt,
+            system=SYSTEM_PROMPT,
+        )
 
     citations = parse_citations(text, retrieved)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
@@ -110,6 +142,7 @@ def answer_hybrid(repo_id: str, question: str) -> Answer:
         mode="hybrid",
         latency_ms=elapsed_ms,
         tokens_used=tokens_used,
+        trace=_attach_llm_usage(None, llm_stats),
     )
 
 
@@ -122,29 +155,34 @@ def answer_paper_graph(repo_id: str, question: str) -> Answer:
     """Retrieve code chunks via the Cypher graph agent and generate a grounded answer."""
     started = time.perf_counter()
 
-    agent_result = run_graph_agent(
-        repo_id=repo_id,
-        question=question,
-        token_budget=CONTEXT_TOKEN_BUDGET,
-    )
-    retrieved = [] if agent_result.failed else agent_result.items
-    graph_failed = bool(agent_result.failed or not retrieved)
+    with track_usage() as llm_stats:
+        agent_result = run_graph_agent(
+            repo_id=repo_id,
+            question=question,
+            token_budget=CONTEXT_TOKEN_BUDGET,
+        )
+        retrieved = [] if agent_result.failed else agent_result.items
+        graph_failed = bool(agent_result.failed or not retrieved)
 
-    prompt = build_prompt(question, retrieved)
-    text, final_tokens = generate(
-        prompt=prompt,
-        system=SYSTEM_PROMPT,
-    )
+        prompt = build_prompt(question, retrieved)
+        text, final_tokens = generate(
+            prompt=prompt,
+            system=SYSTEM_PROMPT,
+        )
 
     citations = parse_citations(text, retrieved)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
 
     total_tokens = (agent_result.tokens or 0) + (final_tokens or 0)
-    trace = {
-        "agent": agent_result.trace,
-        "llm_calls": agent_result.llm_calls + 1,
-        "graph_failed": graph_failed,
-    }
+    trace = _attach_llm_usage(
+        {
+            "agent": agent_result.trace,
+            "llm_calls": agent_result.llm_calls + 1,
+            "graph_failed": graph_failed,
+            "semantic_only_fallback": False,
+        },
+        llm_stats,
+    )
 
     return Answer(
         text=text,
@@ -157,10 +195,6 @@ def answer_paper_graph(repo_id: str, question: str) -> Answer:
         tokens_used=total_tokens,
         trace=trace,
     )
-
-
-def _estimate_tokens(item: RetrievedItem) -> int:
-    return len(item.chunk.code) // 4
 
 
 def _merge_and_trim_items(
@@ -180,22 +214,7 @@ def _merge_and_trim_items(
         seen_ids.add(item.chunk.id)
         merged.append(item)
 
-    total_tokens = sum(_estimate_tokens(item) for item in merged)
-    while len(merged) > 1 and total_tokens > token_budget:
-        dropped = merged.pop()
-        total_tokens -= _estimate_tokens(dropped)
-
-    renumbered = [
-        RetrievedItem(
-            chunk=item.chunk,
-            score=item.score,
-            source=item.source,
-            via=item.via,
-            rank=rank,
-        )
-        for rank, item in enumerate(merged, start=1)
-    ]
-    return renumbered, duplicates
+    return fit_items_to_budget(merged, token_budget=token_budget), duplicates
 
 
 def answer_paper_both(repo_id: str, question: str) -> Answer:
@@ -205,38 +224,44 @@ def answer_paper_both(repo_id: str, question: str) -> Answer:
     store = VectorStore(repo_id)
     semantic_items = store.semantic_search(question, k=PAPER_BOTH_K)
 
-    agent_result = run_graph_agent(
-        repo_id=repo_id,
-        question=question,
-        token_budget=CONTEXT_TOKEN_BUDGET,
-    )
-    graph_items = [] if agent_result.failed else agent_result.items
-    graph_failed = bool(agent_result.failed or not graph_items)
+    with track_usage() as llm_stats:
+        agent_result = run_graph_agent(
+            repo_id=repo_id,
+            question=question,
+            token_budget=CONTEXT_TOKEN_BUDGET,
+        )
+        graph_items = [] if agent_result.failed else agent_result.items
+        graph_failed = bool(agent_result.failed or not graph_items)
+        semantic_only_fallback = bool(graph_failed and len(semantic_items) > 0)
 
-    retrieved, duplicates = _merge_and_trim_items(
-        semantic_items=semantic_items,
-        graph_items=graph_items,
-        token_budget=CONTEXT_TOKEN_BUDGET,
-    )
+        retrieved, duplicates = _merge_and_trim_items(
+            semantic_items=semantic_items,
+            graph_items=graph_items,
+            token_budget=CONTEXT_TOKEN_BUDGET,
+        )
 
-    prompt = build_prompt(question, retrieved)
-    text, final_tokens = generate(
-        prompt=prompt,
-        system=SYSTEM_PROMPT,
-    )
+        prompt = build_prompt(question, retrieved)
+        text, final_tokens = generate(
+            prompt=prompt,
+            system=SYSTEM_PROMPT,
+        )
 
     citations = parse_citations(text, retrieved)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
 
     total_tokens = (agent_result.tokens or 0) + (final_tokens or 0)
-    trace = {
-        "agent": agent_result.trace,
-        "llm_calls": agent_result.llm_calls + 1,
-        "graph_failed": graph_failed,
-        "semantic_items": len(semantic_items),
-        "graph_items": len(graph_items),
-        "duplicates": duplicates,
-    }
+    trace = _attach_llm_usage(
+        {
+            "agent": agent_result.trace,
+            "llm_calls": agent_result.llm_calls + 1,
+            "graph_failed": graph_failed,
+            "semantic_only_fallback": semantic_only_fallback,
+            "semantic_items": len(semantic_items),
+            "graph_items": len(graph_items),
+            "duplicates": duplicates,
+        },
+        llm_stats,
+    )
 
     return Answer(
         text=text,

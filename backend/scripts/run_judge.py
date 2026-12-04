@@ -1,10 +1,12 @@
 
 """Run LLM judge over saved evaluation answers."""
 
+from datetime import datetime, timezone
 import argparse
 import hashlib
 import json
 import random
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,7 +15,52 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.config import settings
+from app.generation import llm_client
 from eval.judge import RUBRIC_PATH, judge_answer
+
+
+def _is_judge_output_file(path: Path) -> bool:
+    """Return True if a JSONL filename matches a prior judge-output artifact."""
+    name = path.name.lower()
+    return name.startswith("judge_") or "judge_scores" in name or name.endswith("_judged.jsonl")
+
+
+def _is_judge_record(record: dict) -> bool:
+    """Return True if a parsed JSONL row looks like a judge score rather than an answer."""
+    if "judge_model" in record:
+        return True
+    return (
+        "overall" in record
+        and "correctness" in record
+        and "answer" not in record
+        and "text" not in record
+    )
+
+
+def _is_failed_generation(record: dict) -> bool:
+    """Return True if an answer record represents a failed or empty generation."""
+    if record.get("error"):
+        return True
+    candidate = record.get("answer", record.get("text", ""))
+    return not isinstance(candidate, str) or not candidate.strip()
+
+
+def collect_answer_files(results: Path, output: Path) -> list[Path]:
+    if results.is_file():
+        resolved = results.resolve()
+        if resolved == output.resolve() or _is_judge_output_file(resolved):
+            return []
+        return [resolved]
+
+    if results.is_dir():
+        output_resolved = output.resolve()
+        return sorted(
+            path.resolve()
+            for path in results.rglob("*.jsonl")
+            if path.resolve() != output_resolved and not _is_judge_output_file(path)
+        )
+
+    return []
 
 
 def read_jsonl(path: Path):
@@ -34,24 +81,27 @@ def load_questions(path: Path) -> dict:
     return {str(item["id"]): item for item in data}
 
 
-def collect_answer_files(results: Path, output: Path) -> list[Path]:
-    if results.is_file():
-        return [results.resolve()]
-
-    if results.is_dir():
-        output_resolved = output.resolve()
-        return sorted(
-            path.resolve()
-            for path in results.rglob("*.jsonl")
-            if path.resolve() != output_resolved
-        )
-
-    return []
-
-
 def answer_identity(answer: dict) -> str:
     raw = json.dumps(answer, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _content_dedup_key(answer: dict, question_id: str, system: str) -> tuple[str, str, str]:
+    candidate = answer.get("answer", answer.get("text", ""))
+    text_hash = hashlib.sha256(str(candidate).strip().encode("utf-8")).hexdigest()
+    return (question_id, system, text_hash)
+
+
+def _git_commit() -> str | None:
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
 
 
 def estimate_tokens(text: str) -> int:
@@ -65,6 +115,7 @@ def main():
     parser.add_argument("--questions", default="eval/questions.json")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--no-cache", action="store_true")
     args = parser.parse_args()
 
     if args.repeat < 1:
@@ -78,11 +129,23 @@ def main():
         parser.error("No JSONL answer files found")
 
     jobs = []
+    seen_answers: set[tuple[str, str, str]] = set()
+    skipped_failed = 0
+    skipped_judge_records = 0
+    skipped_duplicates = 0
 
     for file_path in answer_files:
         for answer in read_jsonl(file_path):
             if not isinstance(answer, dict):
                 print(f"Skipping non-object answer in {file_path}")
+                continue
+
+            if _is_judge_record(answer):
+                skipped_judge_records += 1
+                continue
+
+            if _is_failed_generation(answer):
+                skipped_failed += 1
                 continue
 
             question_id = str(
@@ -94,6 +157,13 @@ def main():
                 print(f"Skipping unknown question: {question_id}")
                 continue
 
+            system_name = str(answer.get("system", "unknown"))
+            dedup_key = _content_dedup_key(answer, question_id, system_name)
+            if dedup_key in seen_answers:
+                skipped_duplicates += 1
+                continue
+            seen_answers.add(dedup_key)
+
             source = str(file_path.resolve())
             identity = answer_identity(answer)
 
@@ -104,7 +174,8 @@ def main():
 
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    completed = set()
+    completed_identities = set()
+    completed_content = set()
 
     if output.exists():
         for record in read_jsonl(output):
@@ -114,33 +185,60 @@ def main():
             if record.get("error") or record.get("overall") is None:
                 continue
 
-            completed.add(
+            repeat_val = int(record.get("repeat", 1))
+            completed_identities.add(
                 (
-                    record.get("source_file"),
                     record.get("answer_id"),
                     str(record.get("question_id")),
                     str(record.get("system")),
-                    int(record.get("repeat", 1)),
+                    repeat_val,
                 )
             )
+            if record.get("content_hash"):
+                completed_content.add(
+                    (
+                        str(record.get("question_id")),
+                        str(record.get("system")),
+                        record.get("content_hash"),
+                        repeat_val,
+                    )
+                )
 
     pending = []
 
     for answer, question, source, identity, repeat_index in jobs:
-        key = (
-            source,
-            identity,
-            str(question["id"]),
-            str(answer.get("system", "unknown")),
-            repeat_index,
-        )
+        qid = str(question["id"])
+        sys_name = str(answer.get("system", "unknown"))
+        content_hash = _content_dedup_key(answer, qid, sys_name)[2]
+        id_key = (identity, qid, sys_name, repeat_index)
+        content_key = (qid, sys_name, content_hash, repeat_index)
 
-        if key not in completed:
+        if id_key not in completed_identities and content_key not in completed_content:
             pending.append(
                 (answer, question, source, identity, repeat_index)
             )
 
     random.Random(42).shuffle(pending)
+
+    cache_enabled = not args.no_cache and bool(settings.LLM_CACHE_ENABLED)
+    judge_meta_path = output.parent / "judge_metadata.json"
+    judge_meta = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "code_commit": _git_commit(),
+        "judge_model": settings.LLM_JUDGE_MODEL,
+        "llm_provider": settings.LLM_PROVIDER,
+        "cache_enabled": cache_enabled,
+        "repeat": args.repeat,
+        "results_source": str(args.results),
+        "answer_files": [str(p) for p in answer_files],
+        "skipped_failed_answers": skipped_failed,
+        "skipped_judge_records": skipped_judge_records,
+        "skipped_duplicate_answers": skipped_duplicates,
+    }
+    judge_meta_path.write_text(
+        json.dumps(judge_meta, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
     total = len(pending)
     estimated_tokens = 0
@@ -150,7 +248,7 @@ def main():
         else ""
     )
 
-    with output.open("a", encoding="utf-8") as file:
+    with llm_client.cache_mode(cache_enabled), output.open("a", encoding="utf-8") as file:
         for index, (
             answer,
             question,
@@ -165,6 +263,9 @@ def main():
 
             question_text = question.get("question", "")
             reference = question.get("reference_answer", "")
+            qid = str(question["id"])
+            sys_name = str(answer.get("system", "unknown"))
+            content_hash = _content_dedup_key(answer, qid, sys_name)[2]
 
             prompt_text = (
                 f"{rubric_text}\n\n"
@@ -181,7 +282,7 @@ def main():
                     question=question_text,
                     reference=reference,
                     candidate=candidate,
-                    use_cache=repeat_index == 1,
+                    use_cache=cache_enabled and repeat_index == 1,
                 )
             except Exception as exc:
                 result = {
@@ -194,11 +295,12 @@ def main():
                 }
 
             record = {
-                "question_id": str(question["id"]),
-                "system": str(answer.get("system", "unknown")),
+                "question_id": qid,
+                "system": sys_name,
                 "repeat": repeat_index,
                 "source_file": source,
                 "answer_id": identity,
+                "content_hash": content_hash,
                 "correctness": result.get("correctness"),
                 "completeness": result.get("completeness"),
                 "faithfulness": result.get("faithfulness"),
@@ -229,7 +331,10 @@ def main():
                 f"Estimated input tokens: {estimated_tokens}"
             )
 
-    print(f"Finished. Results saved to {output}")
+    print(
+        f"Finished. Results saved to {output} "
+        f"(skipped failed={skipped_failed}, duplicates={skipped_duplicates}, prior_judge_records={skipped_judge_records})"
+    )
 
 
 if __name__ == "__main__":
