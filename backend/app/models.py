@@ -1,5 +1,5 @@
 """Shared data models for Codebase QA RAG assistant."""
-from typing import Literal
+from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
@@ -58,9 +58,10 @@ class Answer(BaseModel):
     grounding_score: float | None = None
     low_confidence: bool
     unsupported_items: list[str]
-    mode: Literal["baseline", "semantic", "hybrid", "adaptive"]
+    mode: Literal["baseline", "semantic", "hybrid", "adaptive", "paper_graph", "paper_both"]
     latency_ms: int
     tokens_used: int | None = None
+    trace: dict[str, Any] | None = None
 
 
 class RepoStatus(BaseModel):
@@ -85,4 +86,4 @@ class QueryRequest(BaseModel):
 
     repo_id: str
     question: str = Field(..., min_length=3, max_length=1000)
-    mode: Literal["baseline", "semantic", "hybrid", "adaptive"] = "adaptive"
+    mode: Literal["baseline", "semantic", "hybrid", "adaptive", "paper_graph", "paper_both"] = "adaptive"
