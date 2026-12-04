@@ -37,6 +37,8 @@ function readSettings(): Settings {
       defaultMode:
         parsed.defaultMode === "adaptive" ||
         parsed.defaultMode === "hybrid" ||
+        parsed.defaultMode === "paper_graph" ||
+        parsed.defaultMode === "paper_both" ||
         parsed.defaultMode === "semantic" ||
         parsed.defaultMode === "baseline"
           ? parsed.defaultMode

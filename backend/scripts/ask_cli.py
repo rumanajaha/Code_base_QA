@@ -18,7 +18,7 @@ def main() -> None:
     parser.add_argument("question", help="Question about the repository")
     parser.add_argument(
         "--mode",
-        choices=["baseline", "semantic", "hybrid"],
+        choices=["baseline", "semantic", "hybrid", "paper_graph", "paper_both"],
         default="semantic",
         help="Answering mode (default: semantic)",
     )
@@ -50,8 +50,8 @@ def main() -> None:
     if answer.retrieved:
         for item in answer.retrieved:
             chunk = item.chunk
-            if item.source == "graph" and item.via:
-                source_str = f"graph via {item.via}"
+            if item.source == "graph":
+                source_str = f"graph via {item.via}" if item.via else "graph"
             else:
                 score_str = f"{item.score:.2f}" if item.score is not None else "N/A"
                 source_str = f"semantic {score_str}"
@@ -63,6 +63,24 @@ def main() -> None:
             print(f"      {chunk.qualified_name}")
     else:
         print("  None.")
+
+    if answer.mode in ("paper_graph", "paper_both") and answer.trace:
+        trace = answer.trace
+        agent_trace = trace.get("agent") or {}
+        attempts = agent_trace.get("attempts") or []
+        print("\nGraph agent trace:")
+        print(f"  LLM calls: {trace.get('llm_calls', 'N/A')}")
+        if attempts:
+            for idx, attempt in enumerate(attempts, start=1):
+                status = attempt.get("status", "unknown")
+                rows = attempt.get("rows", 0)
+                msg = attempt.get("message")
+                cypher = attempt.get("cypher") or ""
+                detail = f" ({msg})" if msg else ""
+                print(f"  Attempt {idx} [{status}, rows={rows}]{detail}:")
+                print(f"    {cypher or '<none>'}")
+        else:
+            print("  No Cypher attempts recorded.")
 
     print(f"\nLatency: {answer.latency_ms} ms")
     print(f"Tokens used: {answer.tokens_used}")

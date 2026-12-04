@@ -94,6 +94,12 @@ export default function SettingsModal({
               <option value="semantic">
                 Semantic (Vector search by meaning)
               </option>
+              <option value="paper_graph">
+                Paper-style graph (LLM-generated Cypher)
+              </option>
+              <option value="paper_both">
+                Paper-style both (Semantic + Cypher agent)
+              </option>
               <option value="baseline">
                 Baseline (Direct generation without retrieval)
               </option>

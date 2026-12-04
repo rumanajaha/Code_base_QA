@@ -4897,3 +4897,68 @@ body {
   color: var(--muted);
 }
 
+.cypher-trace-section {
+  margin: 16px 0;
+  padding: 10px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cypher-trace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cypher-trace-meta {
+  font-size: 8px;
+  color: var(--muted);
+}
+
+.cypher-attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cypher-attempt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 8px;
+  color: var(--muted);
+}
+
+.cypher-status {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.cypher-attempt-msg {
+  margin: 0;
+  font-size: 8px;
+  color: var(--muted);
+}
+
+.cypher-attempt-code {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+

@@ -13,6 +13,16 @@ const modeOptions: { value: Mode; label: string; description: string }[] = [
     label: "Hybrid",
     description: "Semantic search + dependency graph",
   },
+  {
+    value: "paper_graph",
+    label: "Paper-style graph",
+    description: "LLM writes one read-only Cypher query",
+  },
+  {
+    value: "paper_both",
+    label: "Paper-style both",
+    description: "Semantic search + Cypher graph agent",
+  },
   { value: "semantic", label: "Semantic", description: "Find code by meaning" },
   {
     value: "baseline",

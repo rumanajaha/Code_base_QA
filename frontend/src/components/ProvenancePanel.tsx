@@ -59,6 +59,9 @@ export default function ProvenancePanel({
     (r) => r.source === "semantic",
   ).length;
   const graph = answer.retrieved.length - semantic;
+  const cypherAttempts = (answer.trace?.agent?.attempts ?? []).filter(
+    (attempt) => Boolean(attempt && (attempt.cypher || attempt.message)),
+  );
   return (
     <div className="provenance">
       <div className="retrieval-summary">
@@ -122,7 +125,9 @@ export default function ProvenancePanel({
                         )}{" "}
                         {item.source === "semantic"
                           ? `semantic ${item.score?.toFixed(2) ?? "—"}`
-                          : `graph via ${item.via ?? "dependency"}`}
+                          : item.via
+                            ? `graph via ${item.via}`
+                            : "graph agent"}
                       </span>
                     </span>
                   </button>
@@ -139,6 +144,40 @@ export default function ProvenancePanel({
               ? "Baseline mode does not retrieve code."
               : "No supporting chunks were retrieved."}
           </p>
+        </div>
+      )}
+      {cypherAttempts.length > 0 && (
+        <div className="cypher-trace-section">
+          <div className="cypher-trace-header">
+            <span className="section-label">GENERATED CYPHER</span>
+            {typeof answer.trace?.llm_calls === "number" && (
+              <span className="cypher-trace-meta">
+                {answer.trace.llm_calls} LLM{" "}
+                {answer.trace.llm_calls === 1 ? "call" : "calls"}
+              </span>
+            )}
+          </div>
+          {cypherAttempts.map((attempt, idx) => (
+            <div key={idx} className="cypher-attempt">
+              <div className="cypher-attempt-head">
+                <span>Attempt {idx + 1}</span>
+                <span className={`cypher-status ${attempt.status ?? "unknown"}`}>
+                  {attempt.status ?? "unknown"}
+                  {typeof attempt.rows === "number"
+                    ? ` · ${attempt.rows} ${attempt.rows === 1 ? "row" : "rows"}`
+                    : ""}
+                </span>
+              </div>
+              {attempt.message && (
+                <p className="cypher-attempt-msg">{attempt.message}</p>
+              )}
+              {attempt.cypher && (
+                <pre className="cypher-attempt-code">
+                  <code>{attempt.cypher}</code>
+                </pre>
+              )}
+            </div>
+          ))}
         </div>
       )}
       <div className="retrieval-bottom">

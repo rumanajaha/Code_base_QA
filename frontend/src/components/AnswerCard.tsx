@@ -19,6 +19,8 @@ export { RichText };
 
 const ALL_MODES: { value: Mode; label: string; desc: string }[] = [
   { value: "hybrid", label: "Hybrid", desc: "Best of both: semantic search + call graph" },
+  { value: "paper_graph", label: "Paper-style graph", desc: "LLM-generated read-only Cypher query" },
+  { value: "paper_both", label: "Paper-style both", desc: "Semantic search + Cypher graph agent" },
   { value: "semantic", label: "Semantic", desc: "Embeddings only; pure vector search" },
   { value: "adaptive", label: "Adaptive", desc: "Auto-routes based on question type" },
   { value: "baseline", label: "Baseline", desc: "BM25 keyword search" },

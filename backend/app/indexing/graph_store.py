@@ -4,16 +4,26 @@ from __future__ import annotations
 import logging
 from typing import Any, Sequence
 
-from neo4j import Driver, GraphDatabase
-from neo4j.exceptions import Neo4jError
+from neo4j import Driver, GraphDatabase, ManagedTransaction, unit_of_work
+from neo4j.exceptions import CypherSyntaxError, DriverError, Neo4jError
 
 from app.config import settings
 from app.models import Chunk, Edge
+from app.retrieval.cypher_guard import validate_cypher
 
 logger = logging.getLogger(__name__)
 
 _driver: Driver | None = None
 BATCH_SIZE = 500
+_READONLY_RESULT_KEYS = ("qualified_name", "file_path", "start_line", "end_line")
+
+
+class CypherRejected(ValueError):
+    """Raised when a Cypher query fails read-only guard validation."""
+
+
+class CypherExecutionError(RuntimeError):
+    """Raised when Neo4j fails while executing a read-only Cypher query."""
 
 
 def get_driver() -> Driver:
@@ -483,6 +493,104 @@ def graph_counts(
     return counts
 
 
+def _normalize_readonly_row(record: Any) -> dict[str, str | int]:
+    """Extract allowed str/int columns from a Neo4j record into a plain dict."""
+    row: dict[str, str | int] = {}
+    for key in _READONLY_RESULT_KEYS:
+        try:
+            value = record[key]
+        except (KeyError, IndexError, TypeError):
+            continue
+        if isinstance(value, str) or (
+            isinstance(value, int) and not isinstance(value, bool)
+        ):
+            row[key] = value
+    return row
+
+
+def _format_cypher_error(exc: Exception, timeout_s: float) -> str:
+    """Turn a Neo4j driver exception into a concise, readable error message."""
+    code = getattr(exc, "code", "") or ""
+    raw_msg = getattr(exc, "message", None)
+    if not raw_msg or raw_msg == "An unknown error occurred":
+        raw_msg = " ".join(str(a) for a in exc.args) if exc.args else str(exc)
+    short_msg = " ".join(raw_msg.splitlines()).strip()[:200]
+
+    if isinstance(exc, CypherSyntaxError) or "syntax" in code.lower():
+        return f"Cypher syntax error: {short_msg}"
+    if (
+        "timeout" in code.lower()
+        or "timed out" in short_msg.lower()
+        or "timeout" in type(exc).__name__.lower()
+    ):
+        return f"Cypher query timed out after {timeout_s}s"
+    if (
+        "accessmode" in code.lower()
+        or "read access mode" in short_msg.lower()
+        or "writing in read" in short_msg.lower()
+    ):
+        return "Write operation blocked by read-only transaction"
+    return f"Neo4j query error: {short_msg}"
+
+
+def run_readonly_cypher(
+    repo_id: str,
+    query: str,
+    max_rows: int = 25,
+    timeout_s: float = 5.0,
+    driver: Driver | None = None,
+) -> list[dict[str, str | int]]:
+    """Validate and execute a read-only Cypher query inside a Neo4j read transaction."""
+    ok, error_message, cleaned_query = validate_cypher(query)
+    if not ok:
+        raise CypherRejected(error_message or "Cypher query rejected")
+
+    if max_rows <= 0:
+        return []
+    if timeout_s <= 0:
+        raise CypherExecutionError("timeout_s must be positive")
+
+    drv = driver or get_driver()
+
+    @unit_of_work(timeout=timeout_s)
+    def _read_tx(tx: ManagedTransaction) -> list[dict[str, str | int]]:
+        result = tx.run(cleaned_query, {"repo_id": repo_id})
+        records = result.fetch(max_rows)
+        rows: list[dict[str, str | int]] = []
+        for record in records:
+            normalized = _normalize_readonly_row(record)
+            if normalized:
+                rows.append(normalized)
+        return rows
+
+    try:
+        with drv.session(fetch_size=max_rows) as session:
+            return session.execute_read(_read_tx)
+    except (Neo4jError, DriverError) as exc:
+        raise CypherExecutionError(_format_cypher_error(exc, timeout_s)) from exc
+
+
+def list_file_paths(
+    repo_id: str,
+    limit: int = 40,
+    driver: Driver | None = None,
+) -> list[str]:
+    """Return sorted File.path values for a repository, bounded by limit."""
+    if limit <= 0:
+        return []
+    drv = driver or get_driver()
+    query = """
+    MATCH (f:File {repo_id: $repo_id})
+    WHERE f.path IS NOT NULL
+    RETURN f.path AS path
+    ORDER BY path
+    LIMIT $limit
+    """
+    with drv.session() as session:
+        records = session.run(query, repo_id=repo_id, limit=limit).data()
+    return [r["path"] for r in records if isinstance(r.get("path"), str)]
+
+
 class GraphStore:
     """Convenience wrapper for repository graph operations."""
 
@@ -510,6 +618,23 @@ class GraphStore:
 
     def file_imports(self, file_path: str) -> list[dict[str, Any]]:
         return file_imports(self.repo_id, file_path, driver=self.driver)
+
+    def run_readonly_cypher(
+        self,
+        query: str,
+        max_rows: int = 25,
+        timeout_s: float = 5.0,
+    ) -> list[dict[str, str | int]]:
+        return run_readonly_cypher(
+            self.repo_id,
+            query,
+            max_rows=max_rows,
+            timeout_s=timeout_s,
+            driver=self.driver,
+        )
+
+    def list_file_paths(self, limit: int = 40) -> list[str]:
+        return list_file_paths(self.repo_id, limit=limit, driver=self.driver)
 
     def counts(self) -> dict[str, int]:
         return graph_counts(self.repo_id, driver=self.driver)
