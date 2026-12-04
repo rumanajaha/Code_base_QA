@@ -196,6 +196,13 @@ def delete_repo(repo_id: str) -> None:
             _save_registry(registry)
 
 
+def resolve_storage_repo_id(repo_id: str, chunker: str) -> str:
+    """Return the storage repo_id, isolating naive chunks under '<repo_id>__naive'."""
+    if chunker == "naive" and not repo_id.endswith("__naive"):
+        return f"{repo_id}__naive"
+    return repo_id
+
+
 def ingest_repository(
     source: str | Path,
     repo_id: str,
@@ -205,13 +212,19 @@ def ingest_repository(
     on_progress: Callable[..., None] | None = None,
 ) -> dict:
     """Chunk and index source files into vector and graph databases."""
+    if chunker not in ("ast", "naive"):
+        raise ValueError(f"Unsupported chunker: {chunker}")
+
+    target_repo_id = resolve_storage_repo_id(repo_id, chunker)
+    clone_repo_id = repo_id.removesuffix("__naive")
+
     if on_progress:
         on_progress("ingesting", files=0, chunks=0)
 
     if str(source).startswith("https://github.com/"):
         if on_progress:
             on_progress("cloning", progress=15)
-        repo_path = clone_or_fetch(str(source), branch=branch, repo_id=repo_id)
+        repo_path = clone_or_fetch(str(source), branch=branch, repo_id=clone_repo_id)
     else:
         repo_path = Path(source).resolve()
         if not repo_path.is_dir():
@@ -229,42 +242,42 @@ def ingest_repository(
         files_dict[str(relative_path)] = code
 
         if chunker == "ast":
-            chunks = chunk_file(repo_id, str(relative_path), code)
+            chunks = chunk_file(target_repo_id, str(relative_path), code)
         else:
-            chunks = chunk_file_naive(repo_id, str(relative_path), code)
+            chunks = chunk_file_naive(target_repo_id, str(relative_path), code)
         all_chunks.extend(chunks)
 
     if on_progress:
         on_progress("indexing", progress=65, chunks=len(all_chunks))
 
-    store = VectorStore(repo_id)
+    store = VectorStore(target_repo_id)
     store.add_chunks(all_chunks)
 
     graph_nodes = 0
     graph_edges = 0
     unresolved_calls = 0
 
-    if build_graph:
+    if build_graph and chunker != "naive":
         if on_progress:
             on_progress("graph", progress=85)
-        import_res = extract_imports(repo_id, files_dict)
+        import_res = extract_imports(target_repo_id, files_dict)
         call_edges, call_stats = extract_call_edges(
-            repo_id, all_chunks, files_dict, import_res.symbol_table
+            target_repo_id, all_chunks, files_dict, import_res.symbol_table
         )
         all_edges = import_res.edges + call_edges
 
-        clear_repo(repo_id)
+        clear_repo(target_repo_id)
         ensure_schema()
-        write_chunks(repo_id, all_chunks)
-        write_edges(repo_id, all_edges)
+        write_chunks(target_repo_id, all_chunks)
+        write_edges(target_repo_id, all_edges)
 
-        counts = graph_counts(repo_id)
+        counts = graph_counts(target_repo_id)
         graph_nodes = counts.get("total_nodes", 0)
         graph_edges = counts.get("total_edges", 0)
         unresolved_calls = call_stats.get("unresolved", 0)
 
     return {
-        "repo_id": repo_id,
+        "repo_id": target_repo_id,
         "files": len(source_files),
         "chunks": len(all_chunks),
         "graph_nodes": graph_nodes,

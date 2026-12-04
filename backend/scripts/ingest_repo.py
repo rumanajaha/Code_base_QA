@@ -41,12 +41,16 @@ def main() -> None:
         detail = " ".join(f"{k}={v}" for k, v in counts.items())
         print(f"[{state.upper()}] {detail}".strip())
 
+    build_graph = args.graph and args.chunker != "naive"
+    if args.graph and args.chunker == "naive":
+        print("[INFO] Skipping Neo4j graph indexing for naive chunker.")
+
     started = time.perf_counter()
     summary = ingest_repository(
         source=repository,
         repo_id=repo_id,
         chunker=args.chunker,
-        build_graph=args.graph,
+        build_graph=build_graph,
         on_progress=on_progress,
     )
     elapsed = time.perf_counter() - started
@@ -54,7 +58,7 @@ def main() -> None:
     print(f"\nRepository: {summary['repo_id']}")
     print(f"Files: {summary['files']}")
     print(f"Chunks: {summary['chunks']}")
-    if args.graph:
+    if build_graph:
         print(f"Graph nodes: {summary['graph_nodes']}")
         print(f"Graph edges: {summary['graph_edges']}")
         print(f"Unresolved calls: {summary['unresolved_calls']}")

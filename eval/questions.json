@@ -1,1 +1,303 @@
-[]
+[
+  {
+    "id": "q1",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What does read_csv_data return, and how does it select the data?",
+    "type": "function_behavior",
+    "gold_evidence": ["starter_repo.plot_data.read_csv_data"],
+    "reference_answer": "read_csv_data reads the CSV file using pandas.read_csv and returns a tuple containing two lists: the values from the requested x column and the requested y column. It selects them using df[x_col].tolist() and df[y_col].tolist().",
+    "split": "dev"
+  },
+  {
+    "id": "q2",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "How does create_plot construct and configure the plot?",
+    "type": "function_behavior",
+    "gold_evidence": ["starter_repo.plot_data.create_plot"],
+    "reference_answer": "create_plot creates a Matplotlib figure and axes using plt.subplots(), plots x_data against y_data with ax.plot(), sets the x-axis label, y-axis label, and title, and returns the figure.",
+    "split": "dev"
+  },
+  {
+    "id": "q3",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What command-line arguments does the application accept?",
+    "type": "cli_behavior",
+    "gold_evidence": ["starter_repo.plot_data.main"],
+    "reference_answer": "The application accepts three positional arguments: file_path (a Path), x_column (a string), and y_column (a string). It also accepts --output or -o as a Path with default plot.png, and --title or -t as a string with default Data Plot.",
+    "split": "dev"
+  },
+  {
+    "id": "q4",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "Describe the sequence of operations performed by main when generating a plot.",
+    "type": "code_flow",
+    "gold_evidence": [
+      "starter_repo.plot_data.main",
+      "starter_repo.plot_data.read_csv_data",
+      "starter_repo.plot_data.create_plot"
+    ],
+    "reference_answer": "main parses the command-line arguments, calls read_csv_data with the input file and selected columns, passes the returned data and labels to create_plot, saves the resulting figure to the requested output path, and closes the figure.",
+    "split": "dev"
+  },
+  {
+    "id": "q5",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What behavior does test_read_csv_data verify?",
+    "type": "test_coverage",
+    "gold_evidence": [
+      "tests.test_plot_data.sample_csv",
+      "tests.test_plot_data.test_read_csv_data"
+    ],
+    "reference_answer": "The test creates a temporary CSV containing x values [1.0, 2.0, 3.0, 4.0, 5.0] and y values [2.0, 4.0, 6.0, 8.0, 10.0]. It verifies that read_csv_data returns these two lists when asked for columns x and y.",
+    "split": "test"
+  },
+  {
+    "id": "q6",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What aspects of the generated figure are checked by test_create_plot?",
+    "type": "test_coverage",
+    "gold_evidence": ["tests.test_plot_data.test_create_plot"],
+    "reference_answer": "The test verifies that create_plot returns a non-None figure and that its axes have the expected x-axis label X, y-axis label Y, and title Test Plot.",
+    "split": "test"
+  },
+  {
+    "id": "ms_q1",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How does verify_token validate a token, and what does decode_payload return for valid versus invalid tokens?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "auth.tokens.verify_token",
+      "auth.tokens.decode_payload"
+    ],
+    "reference_answer": "verify_token returns False if the token is empty or shorter than 8 characters, and otherwise base64-decodes it inside a try/except block and returns whether SECRET_KEY is contained in the decoded string. It does not perform any token expiration check. decode_payload calls verify_token(token) first and returns an empty dict {} if verification fails; otherwise it base64-decodes the token, splits on ':', and returns {'user_id': parts[0], 'timestamp': int(parts[1])}.",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q2",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How are passwords hashed and verified in auth/users.py, and how does create_user construct a user dictionary?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "auth.users.hash_password",
+      "auth.users.verify_password",
+      "auth.users.create_user"
+    ],
+    "reference_answer": "hash_password encodes the raw password string and returns its SHA-256 hexadecimal digest using hashlib.sha256. verify_password computes hash_password(raw_password) and compares the result for equality against the stored hashed string. create_user generates user_id as f'usr_{len(username)}' and returns a dictionary containing user_id, username, email, and password_hash computed via hash_password(raw_password).",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q3",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How do get_product, filter_by_category, and search_products retrieve and filter items in shop/catalog.py?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "shop.catalog.list_products",
+      "shop.catalog.get_product",
+      "shop.catalog.filter_by_category",
+      "shop.catalog.search_products"
+    ],
+    "reference_answer": "get_product calls list_products(), which returns a static list of three product dictionaries (p1, p2, and p3), and returns the first dictionary whose 'id' equals product_id or None if not found. filter_by_category lowercases the target category and keeps items whose 'category' value matches case-insensitively, excluding items without a matching category. search_products defines a nested matches helper that checks whether query.lower() is a substring of item.get('name', '').lower() and returns all matching items.",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q4",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "Trace the execution flow when get_current_user is called with a token, including how authorization failure and user lookup work.",
+    "type": "code_flow",
+    "gold_evidence": [
+      "auth.users.get_current_user",
+      "auth.tokens.require_token",
+      "auth.tokens.verify_token",
+      "auth.users.get_user_profile"
+    ],
+    "reference_answer": "Because get_current_user is decorated with @require_token, calling it first enters require_token's wrapper, which reads the token from kwargs.get('token') or falls back to args[0]. The wrapper validates the token with verify_token(token) and raises PermissionError('Invalid or missing token') if verification returns False. When the token is valid, get_current_user executes and calls get_user_profile('u123'), returning {'user_id': 'u123', 'username': 'user_u123', 'is_active': True} without extracting a user ID from the token.",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q5",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "Describe the full call sequence and calculations performed by create_order, including how discounts and shipping costs are determined.",
+    "type": "code_flow",
+    "gold_evidence": [
+      "shop.orders.create_order",
+      "shop.orders.calculate_order_subtotal",
+      "shop.discounts.apply_order_discount",
+      "shop.orders.validate_order_id",
+      "shop.discounts.get_coupon_discount",
+      "config"
+    ],
+    "reference_answer": "create_order sets order_id to f'ord_{len(items)}' and calculates subtotal via calculate_order_subtotal(items), which sums item.get('price', 0.0) * item.get('quantity', 1). It then calls apply_order_discount(order_id, subtotal, coupon_code), which checks validate_order_id(order_id) (requiring prefix 'ord_' and length > 6) before calling get_coupon_discount(coupon_code) and rounding subtotal * rate to two decimals; for fewer than 100 items, the generated ID fails the length check so discount is 0.0. Finally, create_order sets shipping to 0.0 if subtotal >= FREE_SHIPPING_THRESHOLD (50.0) or SHIPPING_FEE (5.0) otherwise, and returns a dictionary with total = max(0.0, subtotal - discount + shipping) and status 'pending'.",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q6",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "What command-line arguments and flags does the mini_shop CLI accept to create orders or search products?",
+    "type": "unanswerable",
+    "gold_evidence": [],
+    "reference_answer": "",
+    "split": "dev"
+  },
+  {
+    "id": "ms_q7",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How does ShoppingCart enforce capacity and handle adding, removing, and totaling items?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "shop.cart.ShoppingCart",
+      "shop.cart.ShoppingCart.add_item",
+      "shop.cart.ShoppingCart.remove_item",
+      "shop.cart.ShoppingCart.calculate_total",
+      "config"
+    ],
+    "reference_answer": "ShoppingCart.__init__ stores self.user_id and initializes self.items as an empty list. add_item checks whether len(self.items) >= MAX_CART_ITEMS (50 in config.py), returning False when at capacity, or otherwise appends {'item_id': item_id, 'price': price, 'quantity': quantity} and returns True. remove_item filters out all entries with a matching item_id and returns True if the list length decreased, while calculate_total returns the sum of item['price'] * item['quantity'] across self.items.",
+    "split": "test"
+  },
+  {
+    "id": "ms_q8",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "Which coupon codes and loyalty tiers are supported in shop/discounts.py, and how is each discount amount calculated?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "shop.discounts.is_coupon_valid",
+      "shop.discounts.get_coupon_discount",
+      "shop.discounts.compute_loyalty_discount"
+    ],
+    "reference_answer": "is_coupon_valid uppercases coupon_code and checks whether it is in ['SAVE10', 'WELCOME20', 'HALFPRICE']. get_coupon_discount returns 0.0 if is_coupon_valid is False, and otherwise returns 0.10 for 'SAVE10', 0.20 for 'WELCOME20', and 0.50 for 'HALFPRICE'. compute_loyalty_discount returns round(subtotal * 0.15, 2) when order_count >= 10, round(subtotal * 0.05, 2) when order_count >= 5, and 0.0 otherwise.",
+    "split": "test"
+  },
+  {
+    "id": "ms_q9",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How does calculate_cart_tax compute sales tax for a ShoppingCart, and what default configuration value does it rely on?",
+    "type": "code_flow",
+    "gold_evidence": [
+      "shop.cart.calculate_cart_tax",
+      "shop.cart.ShoppingCart.calculate_total",
+      "config"
+    ],
+    "reference_answer": "calculate_cart_tax accepts a ShoppingCart instance and an optional tax_rate parameter defaulting to DEFAULT_TAX_RATE (0.08 in config.py). It calls cart.calculate_total() to compute the subtotal across all items in the cart. It then multiplies that subtotal by tax_rate and returns round(subtotal * tax_rate, 2).",
+    "split": "test"
+  },
+  {
+    "id": "ms_q10",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "How does submit_order_async simulate and validate an order submission?",
+    "type": "code_flow",
+    "gold_evidence": [
+      "shop.orders.submit_order_async",
+      "shop.orders.validate_order_id"
+    ],
+    "reference_answer": "submit_order_async is an async coroutine that awaits asyncio.sleep(0.01) to simulate asynchronous payment processing. It then delegates order ID validation to validate_order_id(order_id), which returns True only if order_id starts with 'ord_' and has length greater than 6. The function returns True if and only if validate_order_id(order_id) is True and amount > 0.",
+    "split": "test"
+  },
+  {
+    "id": "ms_q11",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "What assertions do the unit tests in mini_shop perform to verify ShoppingCart and create_order?",
+    "type": "unanswerable",
+    "gold_evidence": [],
+    "reference_answer": "",
+    "split": "test"
+  },
+  {
+    "id": "ms_q12",
+    "repo_id": "mini_shop",
+    "repo_group": "mini_shop",
+    "question": "Which database backend and payment gateway SDK does mini_shop use to persist orders and charge customer cards?",
+    "type": "unanswerable",
+    "gold_evidence": [],
+    "reference_answer": "",
+    "split": "test"
+  },
+  {
+    "id": "q7",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "How does the sample_csv pytest fixture generate and store test input data for tests/test_plot_data.py?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "tests.test_plot_data.sample_csv"
+    ],
+    "reference_answer": "sample_csv is decorated with @pytest.fixture and accepts pytest's tmp_path Path argument. It builds a pandas DataFrame containing column 'x' with values [1.0, 2.0, 3.0, 4.0, 5.0] and column 'y' with values [2.0, 4.0, 6.0, 8.0, 10.0]. The fixture writes this DataFrame to tmp_path / 'test.csv' via df.to_csv(file_path, index=False) without row indices and returns the resulting Path.",
+    "split": "dev"
+  },
+  {
+    "id": "q8",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What parameter type annotations and return types are declared for read_csv_data, create_plot, and main in starter_repo/plot_data.py?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "starter_repo.plot_data.read_csv_data",
+      "starter_repo.plot_data.create_plot",
+      "starter_repo.plot_data.main"
+    ],
+    "reference_answer": "read_csv_data accepts file_path annotated as Path along with x_col and y_col annotated as str, and declares return type tuple[list[float], list[float]]. create_plot takes x_data and y_data annotated as list[float] plus x_label, y_label, and title annotated as str, and returns plt.Figure. main takes no parameters and has an explicit return annotation of None.",
+    "split": "test"
+  },
+  {
+    "id": "q9",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "What version metadata does the starter_repo package expose, and what standard-library and third-party libraries does starter_repo/plot_data.py import?",
+    "type": "function_behavior",
+    "gold_evidence": [
+      "starter_repo",
+      "starter_repo.plot_data"
+    ],
+    "reference_answer": "starter_repo/__init__.py defines the package docstring and exposes __version__ set to '0.1.0'. starter_repo/plot_data.py imports argparse and pathlib.Path from the Python standard library to handle command-line parsing and file paths. For reading CSV files and rendering charts, it imports pandas as pd and matplotlib.pyplot as plt.",
+    "split": "test"
+  },
+  {
+    "id": "q10",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "Which functions from starter_repo.plot_data are imported and tested in tests/test_plot_data.py, and does the test suite cover main or saving a figure to disk?",
+    "type": "test_coverage",
+    "gold_evidence": [
+      "tests.test_plot_data",
+      "tests.test_plot_data.test_read_csv_data",
+      "tests.test_plot_data.test_create_plot"
+    ],
+    "reference_answer": "tests/test_plot_data.py imports only create_plot and read_csv_data from starter_repo.plot_data. test_read_csv_data verifies read_csv_data using the sample_csv fixture, while test_create_plot calls create_plot with hard-coded [1.0, 2.0, 3.0] and [2.0, 4.0, 6.0] lists and checks the returned figure's axes labels and title. Neither main nor CLI argument parsing or saving figures to disk via fig.savefig is imported or tested in tests/test_plot_data.py.",
+    "split": "dev"
+  },
+  {
+    "id": "q11",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "How does starter_repo configure FastAPI endpoints and database persistence for storing generated plot metadata?",
+    "type": "unanswerable",
+    "gold_evidence": [],
+    "reference_answer": "",
+    "split": "dev"
+  },
+  {
+    "id": "q12",
+    "repo_id": "neubig__starter-repo",
+    "repo_group": "starter-repo",
+    "question": "Which cloud object-storage bucket and authentication token environment variables does starter_repo use to upload rendered plots?",
+    "type": "unanswerable",
+    "gold_evidence": [],
+    "reference_answer": "",
+    "split": "test"
+  }
+]

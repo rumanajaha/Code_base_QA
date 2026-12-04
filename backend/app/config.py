@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = ""
     LLM_CACHE_ENABLED: bool = True
     LLM_MODEL: str = "gpt-4o-mini"
+    LLM_JUDGE_MODEL: str = "qwen/qwen3.8-27b"
     EMBEDDING_MODEL: str = "sentence-transformers/all-mpnet-base-v2"
     NEO4J_URI: str = "bolt://localhost:7687"
     NEO4J_USER: str = "neo4j"

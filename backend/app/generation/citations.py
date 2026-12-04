@@ -7,6 +7,7 @@ from app.generation.prompts import CITATION_FORMAT
 
 
 _CITATION_RE = re.compile(CITATION_FORMAT)
+_UNICODE_CITATION_RE = re.compile(r"\u3010([^\u3011]+):(\d+)-(\d+)\u3011")
 
 
 def parse_citations(text: str, items: list[RetrievedItem]) -> list[Citation]:
@@ -30,7 +31,10 @@ def parse_citations(text: str, items: list[RetrievedItem]) -> list[Citation]:
     citations: list[Citation] = []
     seen: set[tuple[str, int, int]] = set()
 
-    for match in _CITATION_RE.finditer(text):
+    matches = list(_CITATION_RE.finditer(text)) + list(_UNICODE_CITATION_RE.finditer(text))
+    matches.sort(key=lambda match: match.start())
+
+    for match in matches:
         file_path, start_text, end_text = match.groups()
         start_line = int(start_text)
         end_line = int(end_text)

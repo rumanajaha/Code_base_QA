@@ -1,4 +1,4 @@
-"""Tests for repository management endpoints and registry."""
+﻿"""Tests for repository management endpoints and registry."""
 
 from fastapi.testclient import TestClient
 
@@ -55,7 +55,8 @@ def test_post_repos_valid_starts_background_task(client: TestClient, tmp_path, m
 
     response = client.post("/repos", json={"repo_url": "https://github.com/pallets/click"})
     assert response.status_code == 202
-    assert response.json() == {"repo_id": "pallets__click"}
+    assert response.json()["repo_id"] == "pallets__click"
+    assert response.json()["branch"] == "main"
 
     status = ingest_service.get_status("pallets__click")
     assert status is not None
@@ -101,7 +102,8 @@ def test_post_reindex(client: TestClient, tmp_path, monkeypatch):
 
     res_202 = client.post("/repos/pallets__werkzeug/reindex")
     assert res_202.status_code == 202
-    assert res_202.json() == {"repo_id": "pallets__werkzeug"}
+    assert res_202.json()["repo_id"] == "pallets__werkzeug"
+    assert "already_indexed" in res_202.json()
 
 
 def test_ingestion_task_failure_handling(tmp_path, monkeypatch):
@@ -149,3 +151,5 @@ def test_ingest_repository_progress_callback(tmp_path, monkeypatch):
     assert "indexing" in stage_names
     assert summary["files"] == 1
     assert summary["chunks"] >= 1
+
+

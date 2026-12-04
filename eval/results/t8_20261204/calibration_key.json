@@ -1,0 +1,82 @@
+[
+  {
+    "blind_id": "cal_01",
+    "question_id": "ms_q4",
+    "system": "S1",
+    "mode": "semantic",
+    "type": "code_flow",
+    "repo_id": "mini_shop"
+  },
+  {
+    "blind_id": "cal_02",
+    "question_id": "q4",
+    "system": "S2",
+    "mode": "semantic",
+    "type": "code_flow",
+    "repo_id": "neubig__starter-repo"
+  },
+  {
+    "blind_id": "cal_03",
+    "question_id": "q3",
+    "system": "S1",
+    "mode": "semantic",
+    "type": "cli_behavior",
+    "repo_id": "neubig__starter-repo"
+  },
+  {
+    "blind_id": "cal_04",
+    "question_id": "ms_q5",
+    "system": "S0",
+    "mode": "baseline",
+    "type": "code_flow",
+    "repo_id": "mini_shop"
+  },
+  {
+    "blind_id": "cal_05",
+    "question_id": "q11",
+    "system": "S0",
+    "mode": "baseline",
+    "type": "unanswerable",
+    "repo_id": "neubig__starter-repo"
+  },
+  {
+    "blind_id": "cal_06",
+    "question_id": "ms_q1",
+    "system": "S2",
+    "mode": "semantic",
+    "type": "function_behavior",
+    "repo_id": "mini_shop"
+  },
+  {
+    "blind_id": "cal_07",
+    "question_id": "ms_q6",
+    "system": "S2",
+    "mode": "semantic",
+    "type": "unanswerable",
+    "repo_id": "mini_shop"
+  },
+  {
+    "blind_id": "cal_08",
+    "question_id": "q10",
+    "system": "S1",
+    "mode": "semantic",
+    "type": "test_coverage",
+    "repo_id": "neubig__starter-repo"
+  },
+  {
+    "blind_id": "cal_09",
+    "question_id": "q1",
+    "system": "S0",
+    "mode": "baseline",
+    "type": "function_behavior",
+    "repo_id": "neubig__starter-repo"
+  },
+  {
+    "blind_id": "cal_10",
+    "question_id": "q2",
+    "system": "S2",
+    "mode": "semantic",
+    "type": "function_behavior",
+    "repo_id": "neubig__starter-repo"
+  }
+]

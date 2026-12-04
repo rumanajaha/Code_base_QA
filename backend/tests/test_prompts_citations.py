@@ -91,3 +91,24 @@ def test_build_prompt_includes_header_code_and_question():
     assert "### [src/example.py:10-20] example" in prompt
     assert "def example():" in prompt
     assert "Question: What does example do?" in prompt
+
+
+def test_unicode_bracket_citation_is_valid():
+    citations = parse_citations(
+        "It creates a figure " + chr(0x3010) + "src/example.py:10-12" + chr(0x3011) + ".",
+        [make_item()],
+    )
+
+    assert len(citations) == 1
+    assert citations[0].valid is True
+    assert citations[0].file_path == "src/example.py"
+
+
+def test_mixed_bracket_duplicates_are_deduplicated():
+    citations = parse_citations(
+        "[src/example.py:10-12] and " + chr(0x3010) + "src/example.py:10-12" + chr(0x3011) + ".",
+        [make_item()],
+    )
+
+    assert len(citations) == 1
+    assert citations[0].valid is True
