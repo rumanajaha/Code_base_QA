@@ -1,0 +1,15 @@
+{
+  "timestamp": "2026-12-04T17:10:26.103718+00:00",
+  "code_commit": "d338bf443ba70e698b39878f317cf929c80e78b3",
+  "judge_model": "qwen/qwen3.8-27b",
+  "llm_provider": "openai_compatible",
+  "cache_enabled": false,
+  "repeat": 1,
+  "results_source": "eval/results/final_test/answers.jsonl",
+  "answer_files": [
+    "/Users/rumanajaha/Desktop/B23CS108/Code_base_QA/eval/results/final_test/answers.jsonl"
+  ],
+  "skipped_failed_answers": 0,
+  "skipped_judge_records": 0,
+  "skipped_duplicate_answers": 0
+}

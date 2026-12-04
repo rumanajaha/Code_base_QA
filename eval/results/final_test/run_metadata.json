@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-12-04T16:56:45.719645+00:00",
+  "code_commit": "d338bf443ba70e698b39878f317cf929c80e78b3",
+  "generator_model": "openai/gpt-oss-120b",
+  "judge_model": "qwen/qwen3.8-27b",
+  "embedding_model": "sentence-transformers/all-mpnet-base-v2",
+  "llm_provider": "openai_compatible",
+  "context_token_budget": 3000,
+  "cache_enabled": false,
+  "repo_commits": {
+    "neubig__starter-repo": "39db632d9ced04e6f9d7405e0e963ec47dd7a217",
+    "mini_shop": null
+  },
+  "benchmark_settings": {
+    "questions_path": "eval/questions.json",
+    "split": "test",
+    "systems": [
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "system_mapping": {
+      "S0": [
+        "baseline",
+        ""
+      ],
+      "S1": [
+        "semantic",
+        "__naive"
+      ],
+      "S2": [
+        "semantic",
+        ""
+      ],
+      "S3": [
+        "paper_graph",
+        ""
+      ],
+      "S4": [
+        "paper_both",
+        ""
+      ],
+      "S5": [
+        "hybrid",
+        ""
+      ]
+    },
+    "hybrid_k": 5,
+    "hybrid_m": 4,
+    "hybrid_direction": "both",
+    "paper_both_k": 5,
+    "cypher_max_rows": 20,
+    "cypher_max_hops": 4,
+    "cypher_readonly_user_configured": false
+  }
+}
