@@ -1,4 +1,10 @@
-export type Mode = "baseline" | "semantic" | "hybrid" | "adaptive";
+export type Mode =
+  | "baseline"
+  | "semantic"
+  | "hybrid"
+  | "adaptive"
+  | "paper_graph"
+  | "paper_both";
 export type RepoState = "queued" | "ingesting" | "ready" | "failed";
 export interface Repository {
   id: string;
@@ -50,6 +56,25 @@ export interface Retrieved {
   via: string | null;
   rank: number;
 }
+export interface CypherAttempt {
+  cypher?: string | null;
+  status?: string | null;
+  message?: string | null;
+  rows?: number | null;
+}
+export interface AnswerTrace {
+  agent?: {
+    attempts?: CypherAttempt[] | null;
+    module_hint_size?: number | null;
+    llm_calls?: number | null;
+    tokens?: number | null;
+  } | null;
+  llm_calls?: number | null;
+  graph_failed?: boolean | null;
+  semantic_items?: number | null;
+  graph_items?: number | null;
+  duplicates?: number | null;
+}
 export interface Answer {
   text: string;
   citations: Citation[];
@@ -61,6 +86,7 @@ export interface Answer {
   mode: Mode;
   latency_ms: number;
   tokens_used: number | null;
+  trace?: AnswerTrace | null;
 }
 export interface Message {
   id: string;
