@@ -1,0 +1,344 @@
+{
+  "n_total_key": 12,
+  "n_scored": 12,
+  "human_overall_mean": 8.529,
+  "human_overall_std": 2.302,
+  "automated_overall_mean": 8.084,
+  "automated_overall_std": 2.875,
+  "overall_mae": 0.833,
+  "overall_within_1_pct": 75.0,
+  "overall_within_2_pct": 83.33,
+  "per_criterion": {
+    "correctness": {
+      "human_mean": 8.75,
+      "automated_mean": 7.917,
+      "mae": 0.833,
+      "bias_human_minus_auto": 0.833,
+      "exact_agreement_pct": 58.33,
+      "within_1_pct": 75.0,
+      "within_2_pct": 83.33
+    },
+    "completeness": {
+      "human_mean": 7.75,
+      "automated_mean": 7.667,
+      "mae": 1.083,
+      "bias_human_minus_auto": 0.083,
+      "exact_agreement_pct": 25.0,
+      "within_1_pct": 83.33,
+      "within_2_pct": 83.33
+    },
+    "faithfulness": {
+      "human_mean": 9.083,
+      "automated_mean": 8.667,
+      "mae": 0.917,
+      "bias_human_minus_auto": 0.417,
+      "exact_agreement_pct": 41.67,
+      "within_1_pct": 83.33,
+      "within_2_pct": 91.67
+    }
+  },
+  "by_system": {
+    "S0": {
+      "n": 2,
+      "human_overall_mean": 6.5,
+      "automated_overall_mean": 5.5,
+      "overall_mae": 1.67
+    },
+    "S1": {
+      "n": 2,
+      "human_overall_mean": 9.17,
+      "automated_overall_mean": 9.335,
+      "overall_mae": 0.165
+    },
+    "S2": {
+      "n": 2,
+      "human_overall_mean": 9.835,
+      "automated_overall_mean": 8.5,
+      "overall_mae": 1.335
+    },
+    "S3": {
+      "n": 2,
+      "human_overall_mean": 6.67,
+      "automated_overall_mean": 7.0,
+      "overall_mae": 0.33
+    },
+    "S4": {
+      "n": 2,
+      "human_overall_mean": 9.5,
+      "automated_overall_mean": 8.835,
+      "overall_mae": 1.335
+    },
+    "S5": {
+      "n": 2,
+      "human_overall_mean": 9.5,
+      "automated_overall_mean": 9.335,
+      "overall_mae": 0.165
+    }
+  },
+  "samples": [
+    {
+      "sample_id": "eval_01",
+      "question_id": "q8",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "function_behavior",
+      "system": "S5",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 10.0,
+        "faithfulness": 10.0,
+        "overall": 10.0,
+        "reasoning": "The candidate accurately covers all three functions"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately lists all parameter types and return types for the three functions exactly as described in the reference answer."
+      },
+      "overall_abs_error": 0.0
+    },
+    {
+      "sample_id": "eval_02",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S0",
+      "human": {
+        "correctness": 4.0,
+        "completeness": 2.0,
+        "faithfulness": 5.0,
+        "overall": 3.67,
+        "reasoning": "The candidate identifies the general purpose of CSV testing but fails to describe the actual assertions comparing the returned x and y lists against the expected values"
+      },
+      "automated": {
+        "correctness": 1,
+        "completeness": 1,
+        "faithfulness": 1,
+        "overall": 1.0,
+        "reason": "The candidate fails to identify the specific behavior described in the reference answer (verifying specific x and y lists from a temporary CSV) and instead provides generic, unsupported speculation about CSV testing patterns."
+      },
+      "overall_abs_error": 2.67
+    },
+    {
+      "sample_id": "eval_03",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S4",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 10.0,
+        "overall": 9.67,
+        "reasoning": "The candidate correctly describes the test's behavior and assertions without introducing unsupported claims"
+      },
+      "automated": {
+        "correctness": 8,
+        "completeness": 6,
+        "faithfulness": 9,
+        "overall": 7.67,
+        "reason": "The candidate correctly identifies the general behavior of the test (reading CSV columns and returning lists) but omits the specific data values [1.0, 2.0, 3.0, 4.0, 5.0] and [2.0, 4.0, 6.0, 8.0, 10.0] explicitly mentioned in the reference answer, reducing completeness."
+      },
+      "overall_abs_error": 2.0
+    },
+    {
+      "sample_id": "eval_04",
+      "question_id": "ms_q11",
+      "repo_id": "mini_shop",
+      "question_type": "unanswerable",
+      "system": "S4",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 9.0,
+        "overall": 9.33,
+        "reasoning": "The candidate correctly acknowledges the lack of unit-test information without fabricating assertions"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate correctly acknowledges that the repository context does not contain the unit tests, aligning perfectly with the reference answer's requirement to state that the answer is not in the repository."
+      },
+      "overall_abs_error": 0.67
+    },
+    {
+      "sample_id": "eval_05",
+      "question_id": "ms_q8",
+      "repo_id": "mini_shop",
+      "question_type": "function_behavior",
+      "system": "S5",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 8.0,
+        "faithfulness": 9.0,
+        "overall": 9.0,
+        "reasoning": "The candidate correctly describes the supported coupon codes"
+      },
+      "automated": {
+        "correctness": 9,
+        "completeness": 9,
+        "faithfulness": 8,
+        "overall": 8.67,
+        "reason": "The candidate correctly identifies the supported coupon codes, their discount rates, and the loyalty tier logic with accurate calculations, but it introduces an unsupported function name ('apply_order_discount') and specific line numbers not present in the reference answer."
+      },
+      "overall_abs_error": 0.33
+    },
+    {
+      "sample_id": "eval_06",
+      "question_id": "ms_q8",
+      "repo_id": "mini_shop",
+      "question_type": "function_behavior",
+      "system": "S1",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 8.0,
+        "faithfulness": 8.0,
+        "overall": 8.67,
+        "reasoning": "The candidate correctly explains the coupon rates and loyalty discounts but omits uppercase coupon validation and the return value for invalid coupons"
+      },
+      "automated": {
+        "correctness": 9,
+        "completeness": 9,
+        "faithfulness": 8,
+        "overall": 8.67,
+        "reason": "The candidate correctly identifies the coupon codes, discount rates, and loyalty tier calculations matching the reference, but includes unsupported details about an 'apply_order_discount' function and specific line numbers not present in the reference answer."
+      },
+      "overall_abs_error": 0.0
+    },
+    {
+      "sample_id": "eval_07",
+      "question_id": "ms_q9",
+      "repo_id": "mini_shop",
+      "question_type": "code_flow",
+      "system": "S2",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 10.0,
+        "faithfulness": 10.0,
+        "overall": 10.0,
+        "reasoning": "The candidate accurately explains the subtotal calculation"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately describes the function's logic (calling calculate_total, multiplying by tax rate, rounding) and correctly identifies the default configuration value (DEFAULT_TAX_RATE = 0.08 in config.py), matching the reference answer completely."
+      },
+      "overall_abs_error": 0.0
+    },
+    {
+      "sample_id": "eval_08",
+      "question_id": "q12",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "unanswerable",
+      "system": "S3",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 10.0,
+        "overall": 9.67,
+        "reasoning": "The candidate correctly acknowledges that the requested information is unavailable without fabricating implementation details"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate correctly acknowledges that the answer is not present in the provided context, aligning perfectly with the reference answer's instruction to state that the repository does not contain the answer."
+      },
+      "overall_abs_error": 0.33
+    },
+    {
+      "sample_id": "eval_09",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S2",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 10.0,
+        "overall": 9.67,
+        "reasoning": "The candidate accurately describes the test behavior and assertions but omits the exact expected numerical values of the x and y lists and introduces an unsupported implementation detail regarding pandas.read_csv."
+      },
+      "automated": {
+        "correctness": 7,
+        "completeness": 6,
+        "faithfulness": 8,
+        "overall": 7.0,
+        "reason": "The candidate correctly identifies the general behavior (reading CSV columns into lists) but omits the specific data values ([1.0, 2.0, 3.0, 4.0, 5.0] and [2.0, 4.0, 6.0, 8.0, 10.0]) explicitly stated in the reference answer, and includes unsupported implementation details (pandas) and file paths not present in the reference."
+      },
+      "overall_abs_error": 2.67
+    },
+    {
+      "sample_id": "eval_10",
+      "question_id": "ms_q10",
+      "repo_id": "mini_shop",
+      "question_type": "code_flow",
+      "system": "S3",
+      "human": {
+        "correctness": 1.0,
+        "completeness": 1.0,
+        "faithfulness": 9.0,
+        "overall": 3.67,
+        "reasoning": "The candidate fails to answer an answerable question and omits all key implementation details regarding asynchronous processing and order validation"
+      },
+      "automated": {
+        "correctness": 1,
+        "completeness": 1,
+        "faithfulness": 10,
+        "overall": 4.0,
+        "reason": "The candidate fails to answer the question and claims the code is missing, whereas the reference answer provides specific details about the function's implementation, making the candidate's response incorrect and incomplete."
+      },
+      "overall_abs_error": 0.33
+    },
+    {
+      "sample_id": "eval_11",
+      "question_id": "ms_q12",
+      "repo_id": "mini_shop",
+      "question_type": "unanswerable",
+      "system": "S0",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 9.0,
+        "overall": 9.33,
+        "reasoning": "The candidate acknowledges that the requested database and payment gateway details are unavailable without asserting any specific implementation"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The reference answer states that the answer is not in the repo, and the model explicitly acknowledges that it cannot answer without access to the source code, which aligns with the reference."
+      },
+      "overall_abs_error": 0.67
+    },
+    {
+      "sample_id": "eval_12",
+      "question_id": "q9",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "function_behavior",
+      "system": "S1",
+      "human": {
+        "correctness": 10.0,
+        "completeness": 9.0,
+        "faithfulness": 10.0,
+        "overall": 9.67,
+        "reasoning": "The candidate correctly identifies the package version"
+      },
+      "automated": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately identifies the version metadata and all specified standard-library and third-party imports, matching the reference answer completely."
+      },
+      "overall_abs_error": 0.33
+    }
+  ]
+}

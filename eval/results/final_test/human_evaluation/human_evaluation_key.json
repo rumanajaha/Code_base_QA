@@ -1,0 +1,222 @@
+{
+  "seed": 42,
+  "source_answers": "eval/results/final_test/answers.jsonl",
+  "source_judges": "eval/results/final_test/judge_scores.jsonl",
+  "sampling_strategy": {
+    "total_samples": 12,
+    "per_system_quota": 2,
+    "systems": [
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "repo_counts": {
+      "neubig__starter-repo": 6,
+      "mini_shop": 6
+    },
+    "type_counts": {
+      "test_coverage": 3,
+      "unanswerable": 3,
+      "function_behavior": 4,
+      "code_flow": 2
+    },
+    "selection_rule": "Stratified by system (1 lower-score stratum <9.0 or <=median, 1 higher-score stratum >=9.0), prioritizing unseen questions, repo balance, and question-type diversity, then shuffled with seed 42."
+  },
+  "samples": [
+    {
+      "sample_id": "eval_01",
+      "question_id": "q8",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "function_behavior",
+      "system": "S5",
+      "mode": "hybrid",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately lists all parameter types and return types for the three functions exactly as described in the reference answer."
+      }
+    },
+    {
+      "sample_id": "eval_02",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S0",
+      "mode": "baseline",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 1,
+        "completeness": 1,
+        "faithfulness": 1,
+        "overall": 1.0,
+        "reason": "The candidate fails to identify the specific behavior described in the reference answer (verifying specific x and y lists from a temporary CSV) and instead provides generic, unsupported speculation about CSV testing patterns."
+      }
+    },
+    {
+      "sample_id": "eval_03",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S4",
+      "mode": "paper_both",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 8,
+        "completeness": 6,
+        "faithfulness": 9,
+        "overall": 7.67,
+        "reason": "The candidate correctly identifies the general behavior of the test (reading CSV columns and returning lists) but omits the specific data values [1.0, 2.0, 3.0, 4.0, 5.0] and [2.0, 4.0, 6.0, 8.0, 10.0] explicitly mentioned in the reference answer, reducing completeness."
+      }
+    },
+    {
+      "sample_id": "eval_04",
+      "question_id": "ms_q11",
+      "repo_id": "mini_shop",
+      "question_type": "unanswerable",
+      "system": "S4",
+      "mode": "paper_both",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate correctly acknowledges that the repository context does not contain the unit tests, aligning perfectly with the reference answer's requirement to state that the answer is not in the repository."
+      }
+    },
+    {
+      "sample_id": "eval_05",
+      "question_id": "ms_q8",
+      "repo_id": "mini_shop",
+      "question_type": "function_behavior",
+      "system": "S5",
+      "mode": "hybrid",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 9,
+        "completeness": 9,
+        "faithfulness": 8,
+        "overall": 8.67,
+        "reason": "The candidate correctly identifies the supported coupon codes, their discount rates, and the loyalty tier logic with accurate calculations, but it introduces an unsupported function name ('apply_order_discount') and specific line numbers not present in the reference answer."
+      }
+    },
+    {
+      "sample_id": "eval_06",
+      "question_id": "ms_q8",
+      "repo_id": "mini_shop",
+      "question_type": "function_behavior",
+      "system": "S1",
+      "mode": "semantic",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 9,
+        "completeness": 9,
+        "faithfulness": 8,
+        "overall": 8.67,
+        "reason": "The candidate correctly identifies the coupon codes, discount rates, and loyalty tier calculations matching the reference, but includes unsupported details about an 'apply_order_discount' function and specific line numbers not present in the reference answer."
+      }
+    },
+    {
+      "sample_id": "eval_07",
+      "question_id": "ms_q9",
+      "repo_id": "mini_shop",
+      "question_type": "code_flow",
+      "system": "S2",
+      "mode": "semantic",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately describes the function's logic (calling calculate_total, multiplying by tax rate, rounding) and correctly identifies the default configuration value (DEFAULT_TAX_RATE = 0.08 in config.py), matching the reference answer completely."
+      }
+    },
+    {
+      "sample_id": "eval_08",
+      "question_id": "q12",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "unanswerable",
+      "system": "S3",
+      "mode": "paper_graph",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate correctly acknowledges that the answer is not present in the provided context, aligning perfectly with the reference answer's instruction to state that the repository does not contain the answer."
+      }
+    },
+    {
+      "sample_id": "eval_09",
+      "question_id": "q5",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "test_coverage",
+      "system": "S2",
+      "mode": "semantic",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 7,
+        "completeness": 6,
+        "faithfulness": 8,
+        "overall": 7.0,
+        "reason": "The candidate correctly identifies the general behavior (reading CSV columns into lists) but omits the specific data values ([1.0, 2.0, 3.0, 4.0, 5.0] and [2.0, 4.0, 6.0, 8.0, 10.0]) explicitly stated in the reference answer, and includes unsupported implementation details (pandas) and file paths not present in the reference."
+      }
+    },
+    {
+      "sample_id": "eval_10",
+      "question_id": "ms_q10",
+      "repo_id": "mini_shop",
+      "question_type": "code_flow",
+      "system": "S3",
+      "mode": "paper_graph",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 1,
+        "completeness": 1,
+        "faithfulness": 10,
+        "overall": 4.0,
+        "reason": "The candidate fails to answer the question and claims the code is missing, whereas the reference answer provides specific details about the function's implementation, making the candidate's response incorrect and incomplete."
+      }
+    },
+    {
+      "sample_id": "eval_11",
+      "question_id": "ms_q12",
+      "repo_id": "mini_shop",
+      "question_type": "unanswerable",
+      "system": "S0",
+      "mode": "baseline",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The reference answer states that the answer is not in the repo, and the model explicitly acknowledges that it cannot answer without access to the source code, which aligns with the reference."
+      }
+    },
+    {
+      "sample_id": "eval_12",
+      "question_id": "q9",
+      "repo_id": "neubig__starter-repo",
+      "question_type": "function_behavior",
+      "system": "S1",
+      "mode": "semantic",
+      "judge_model": "qwen/qwen3.8-27b",
+      "automated_scores": {
+        "correctness": 10,
+        "completeness": 10,
+        "faithfulness": 10,
+        "overall": 10.0,
+        "reason": "The candidate accurately identifies the version metadata and all specified standard-library and third-party imports, matching the reference answer completely."
+      }
+    }
+  ]
+}
