@@ -97,7 +97,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="h-dvh min-h-[650px] max-620:min-h-[500px] flex flex-col px-[22px] wide:px-[28px] max-1270:px-[15px] max-620:px-[10px] transition-[background,color] duration-[250ms]">
       <Topbar
         onOpenSidebar={() => setShowSidebar(true)}
         onOpenHelp={() => setShowHelp(true)}
@@ -111,7 +111,7 @@ export default function App() {
         displayName={settings.displayName}
       />
 
-      <div className="workspace-layout">
+      <div className="flex gap-[14px] wide:gap-[17px] max-1270:gap-[10px] flex-1 min-h-0">
         <Sidebar
           showSidebar={showSidebar}
           onCloseSidebar={() => setShowSidebar(false)}
@@ -276,10 +276,17 @@ export default function App() {
       />
 
       {toast && (
-        <div className="toast" role="status">
+        <div
+          className="fixed bottom-[26px] max-620:bottom-[17px] left-1/2 -translate-x-1/2 flex items-center gap-[9px] py-[13px] px-[15px] text-text bg-panel border border-border rounded-[11px] shadow-[0_10px_35px_#161d3620] z-[150] text-[11px] max-620:text-[10px] max-620:w-max max-w-[calc(100%-30px)] leading-[1.7] animate-[appear_0.2s_ease] [&>svg]:text-green"
+          role="status"
+        >
           <Check size={15} />
           {toast}
-          <button aria-label="Dismiss notification" onClick={() => setToast("")}>
+          <button
+            className="flex items-center justify-center border-0 bg-transparent text-muted ml-[12px]"
+            aria-label="Dismiss notification"
+            onClick={() => setToast("")}
+          >
             <X size={14} />
           </button>
         </div>

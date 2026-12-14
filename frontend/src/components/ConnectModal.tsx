@@ -1,4 +1,5 @@
 import type { Repository } from "../types";
+import { MODAL_BACKDROP } from "../uiClasses";
 import RepoConnectForm from "./RepoConnectForm";
 
 interface ConnectModalProps {
@@ -23,9 +24,9 @@ export default function ConnectModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className={MODAL_BACKDROP} onClick={onClose}>
       <div
-        className="connect-modal"
+        className="w-[410px] max-w-full bg-panel border border-border rounded-[21px] shadow-[0_30px_80px_#141b3030] animate-[rise_0.2s_ease] max-h-[calc(100dvh-50px)] max-620:max-h-[calc(100dvh-32px)] overflow-auto"
         role="dialog"
         aria-modal="true"
         aria-label="Connect a repository"

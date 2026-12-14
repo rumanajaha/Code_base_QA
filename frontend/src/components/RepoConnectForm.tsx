@@ -9,6 +9,12 @@ import {
 } from "lucide-react";
 import { api, isDemo } from "../api";
 import type { Repository } from "../types";
+import {
+  ICON_BTN_SM,
+  INLINE_ERROR,
+  INPUT_WRAP,
+  PRIMARY_BTN,
+} from "../uiClasses";
 
 type BranchState =
   | { status: "idle" }
@@ -143,14 +149,21 @@ export default function RepoConnectForm({
 
   const isBranchLoading = branchState.status === "loading";
 
+  const fieldCls =
+    "border-0 bg-transparent text-text text-[11px] w-full min-w-0 outline-none placeholder:text-subtle";
+  const selectCls =
+    "border-0 bg-transparent text-text text-[11px] w-full min-w-0 outline-none cursor-pointer appearance-auto disabled:cursor-not-allowed disabled:opacity-60 [&>option]:bg-panel [&>option]:text-text";
+
   return (
-    <form className="connect-form" onSubmit={submit}>
-      <div className="connect-form-heading">
+    <form className="p-[27px] max-620:p-[23px]" onSubmit={submit}>
+      <div className="flex items-center gap-[10px]">
         <Github size={19} />
-        <strong>Connect a repository</strong>
+        <strong className="font-display text-[16px] font-semibold tracking-[-0.4px]">
+          Connect a repository
+        </strong>
         {onClose && (
           <button
-            className="icon-button small"
+            className={`${ICON_BTN_SM} ml-auto`}
             type="button"
             aria-label="Close connect form"
             onClick={onClose}
@@ -159,11 +172,16 @@ export default function RepoConnectForm({
           </button>
         )}
       </div>
-      <p>Bring your Python code into the conversation.</p>
-      <label htmlFor="repo-url">GitHub repository URL</label>
-      <div className="input-wrap">
+      <p className="text-[11px] text-muted leading-[1.7] mt-[13px] mb-[23px]">
+        Bring your Python code into the conversation.
+      </p>
+      <label className="block text-[10px] mt-[16px] mb-[8px]" htmlFor="repo-url">
+        GitHub repository URL
+      </label>
+      <div className={INPUT_WRAP}>
         <Github size={14} />
         <input
+          className={fieldCls}
           id="repo-url"
           autoFocus
           type="url"
@@ -174,13 +192,15 @@ export default function RepoConnectForm({
           disabled={loading}
         />
       </div>
-      <label htmlFor="repo-branch">
-        Branch <span>(optional)</span>
+      <label className="block text-[10px] mt-[16px] mb-[8px]" htmlFor="repo-branch">
+        Branch{" "}
+        <span className="text-[9px] text-subtle ml-[3px]">(optional)</span>
       </label>
-      <div className="input-wrap">
+      <div className={INPUT_WRAP}>
         <GitBranch size={14} />
         {branchState.status === "idle" && (
           <input
+            className={fieldCls}
             id="repo-branch"
             value=""
             placeholder="Default branch"
@@ -188,12 +208,13 @@ export default function RepoConnectForm({
           />
         )}
         {branchState.status === "loading" && (
-          <select id="repo-branch" disabled value="">
+          <select className={selectCls} id="repo-branch" disabled value="">
             <option value="">Loading branches…</option>
           </select>
         )}
         {branchState.status === "loaded" && (
           <select
+            className={selectCls}
             id="repo-branch"
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
@@ -213,6 +234,7 @@ export default function RepoConnectForm({
         )}
         {branchState.status === "error" && (
           <input
+            className={fieldCls}
             id="repo-branch"
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
@@ -222,32 +244,39 @@ export default function RepoConnectForm({
         )}
       </div>
       {branchState.status === "error" && (
-        <div className="branch-hint">
+        <div className="text-[10px] text-muted mt-[4px]">
           Couldn't load branches ({branchState.message}). You can type a branch name instead.
         </div>
       )}
       {error && (
-        <div className="inline-error" role="alert">
+        <div className={INLINE_ERROR} role="alert">
           {error}
         </div>
       )}
       {isDemo && (
-        <div className="demo-connect-note">
+        <div className="bg-soft rounded-[7px] text-muted py-[10px] px-[12px] text-[9px] leading-[1.7] mt-[17px]">
           Demo mode simulates indexing with sample code. It does not fetch this
           repository.
         </div>
       )}
       <button
-        className="primary-button"
+        className={`${PRIMARY_BTN} w-full mt-[22px]`}
         type="submit"
         disabled={loading || disabled || isBranchLoading}
         title={disabled ? disabledReason : undefined}
       >
-        {loading ? <Loader2 className="spin" size={15} /> : <Plus size={15} />}{" "}
+        <span className="mr-auto">
+          {loading ? (
+            <Loader2 className="animate-spin" size={15} />
+          ) : (
+            <Plus size={15} />
+          )}
+        </span>{" "}
         {loading ? "Connecting…" : "Connect repository"}
-        {!loading && <ArrowUpRight size={14} />}
+        <span className="ml-auto">
+          {!loading && <ArrowUpRight size={14} />}
+        </span>
       </button>
     </form>
   );
 }
-
