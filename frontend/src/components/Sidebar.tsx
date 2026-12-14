@@ -11,6 +11,12 @@ import {
 } from "lucide-react";
 import type { Ingestion, Repository } from "../types";
 import type { BackendStatus } from "../hooks/useBackendStatus";
+import {
+  ICON_BTN_SM,
+  INPUT_WRAP,
+  PANEL_SURFACE,
+  TEXT_BTN,
+} from "../uiClasses";
 import StatusPopover from "./StatusPopover";
 import SidebarRepoCard from "./SidebarRepoCard";
 import SidebarActiveRepoIndex from "./SidebarActiveRepoIndex";
@@ -92,20 +98,28 @@ export default function Sidebar({
     <>
       {showSidebar && (
         <div
-          className="drawer-backdrop sidebar-backdrop"
+          className="hidden max-620:block fixed inset-0 bg-overlay z-[59] backdrop-blur-[3px]"
           onClick={onCloseSidebar}
         />
       )}
-      <aside className={`sidebar panel ${showSidebar ? "sidebar-open" : ""}`}>
-        <div className="panel-title">
+      <aside
+        className={`${PANEL_SURFACE} flex-none w-[265px] wide:w-[285px] max-1270:w-[237px] max-1149:w-[260px] max-800:w-[225px] max-620:fixed max-620:top-[9px] max-620:left-[9px] max-620:bottom-[9px] max-620:z-[60] max-620:w-[285px] max-620:shadow-[0_15px_60px_#0003] flex-col ${
+          showSidebar ? "flex" : "flex max-620:hidden"
+        }`}
+      >
+        <div className="h-[62px] px-[20px] max-620:px-[18px] flex items-center justify-between shrink-0 border-b border-border [&>div]:flex [&>div]:items-center [&>div]:gap-[9px] [&_svg]:text-muted">
           <div>
             <Folder size={17} />
-            <h2>Repositories</h2>
-            <span className="count-pill">{repos.length}</span>
+            <h2 className="text-[13px] laptop:text-[14px] font-semibold m-0">
+              Repositories
+            </h2>
+            <span className="text-[10px] bg-soft py-[2px] px-[6px] text-muted rounded-[5px]">
+              {repos.length}
+            </span>
           </div>
           <div>
             <button
-              className="icon-button small"
+              className={ICON_BTN_SM}
               title="Search repositories"
               aria-label="Search repositories"
               onClick={() => setSearchOpen(!searchOpen)}
@@ -113,7 +127,7 @@ export default function Sidebar({
               <Search size={16} />
             </button>
             <button
-              className="icon-button small mobile-close"
+              className="hidden max-620:inline-flex w-[25px] h-[25px] border-0 bg-transparent text-muted items-center justify-center rounded-[8px] shrink-0 p-0 hover:enabled:bg-hover hover:enabled:text-text"
               aria-label="Close repositories"
               onClick={onCloseSidebar}
             >
@@ -121,15 +135,19 @@ export default function Sidebar({
             </button>
           </div>
         </div>
-        <div className="sidebar-scroll">
-          <button className="connect-button" onClick={onConnect}>
+        <div className="py-[19px] px-[15px] wide:py-[21px] wide:px-[18px] max-800:py-[17px] max-800:px-[12px] max-620:py-[19px] max-620:px-[16px] overflow-y-auto min-h-0 flex-1">
+          <button
+            className="w-full bg-transparent border border-[#cfd3dc] rounded-[25px] flex items-center justify-center gap-[8px] text-[12px] font-[550] h-[40px] hover:bg-soft hover:border-muted"
+            onClick={onConnect}
+          >
             <Plus size={17} />
             Connect repository
           </button>
           {searchOpen && (
-            <div className="repo-search input-wrap">
+            <div className={`${INPUT_WRAP} p-[9px] mt-[12px]`}>
               <Search size={13} />
               <input
+                className="border-0 bg-transparent text-text text-[10px] w-full min-w-0 outline-none placeholder:text-subtle"
                 autoFocus
                 placeholder="Find a repository…"
                 aria-label="Filter repositories"
@@ -138,23 +156,29 @@ export default function Sidebar({
               />
             </div>
           )}
-          <div className="section-label repository-section">
+          <div className="flex items-center justify-between mt-[26px] mx-[4px] mb-[12px] wide:mt-[30px] text-[8px] font-semibold tracking-[1px] text-muted">
             YOUR SOURCES{" "}
-            <span>
+            <span className="text-[9px] tracking-normal font-normal text-subtle">
               {repos.length}{" "}
               {repos.length === 1 ? "repository" : "repositories"}
             </span>
           </div>
           {loadingRepos ? (
-            <div className="sidebar-loading">
-              <Loader2 className="spin" size={18} />
+            <div className="flex items-center justify-center gap-[8px] text-[10px] text-muted py-[25px]">
+              <Loader2 className="animate-spin" size={18} />
               Loading repositories…
             </div>
           ) : repoError && !repos.length ? (
-            <div className="sidebar-error" role="alert">
+            <div
+              className="text-[#b18371] text-[10px] leading-[1.8] py-[15px] px-[5px]"
+              role="alert"
+            >
               <TriangleAlert size={17} />
               <p>{repoError}</p>
-              <button className="text-button" onClick={onRetryRepos}>
+              <button
+                className={`${TEXT_BTN} text-inherit`}
+                onClick={onRetryRepos}
+              >
                 Try again <RotateCw size={12} />
               </button>
             </div>
@@ -184,16 +208,20 @@ export default function Sidebar({
               );
             })
           ) : (
-            <div className="no-repos">
-              <Github size={26} />
-              <h3>A home for your code.</h3>
-              <p>
+            <div className="text-center pt-[30px] px-[5px] pb-[20px] text-muted">
+              <Github className="text-[#a4b1c5] mx-auto" size={26} />
+              <h3 className="text-[12px] font-medium mt-[15px]">
+                A home for your code.
+              </h3>
+              <p className="text-[10px] leading-[1.9]">
                 Connect your first Python repository to start a conversation.
               </p>
             </div>
           )}
           {filter && !filteredRepos.length && (
-            <p className="no-results">No matching repositories.</p>
+            <p className="text-[10px] text-muted text-center p-[10px]">
+              No matching repositories.
+            </p>
           )}
 
           {repo && (
@@ -213,7 +241,7 @@ export default function Sidebar({
             />
           )}
         </div>
-        <div className="sidebar-bottom">
+        <div className="px-[15px] pb-[17px] max-800:px-[12px] max-800:pb-[15px] max-620:px-[16px] max-620:pb-[16px] shrink-0">
           <StatusPopover status={backendStatus} />
         </div>
       </aside>

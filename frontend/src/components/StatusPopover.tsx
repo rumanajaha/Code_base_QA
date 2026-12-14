@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, RotateCw, X } from "lucide-react";
 import { apiBase, isDemo } from "../api";
 import type { BackendStatus } from "../hooks/useBackendStatus";
+import {
+  STATUS_CHIP_FAIL,
+  STATUS_CHIP_OK,
+  statusLightClass,
+} from "../uiClasses";
 
 interface StatusPopoverProps {
   status: BackendStatus;
@@ -39,24 +44,23 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
   }, [showPopover]);
 
   return (
-    <div className="sidebar-footer-wrap">
+    <div className="relative w-full">
       {showPopover && (
         <div
           ref={popoverRef}
-          className="status-popover"
+          className="absolute bottom-[calc(100%+8px)] left-0 w-[260px] bg-panel border border-border rounded-[10px] shadow-[0_10px_30px_rgba(0,0,0,0.15)] p-[12px] z-[100] text-[11px] text-text flex flex-col gap-[9px] text-left"
           role="dialog"
           aria-modal="false"
           aria-label="Backend connection status"
         >
-          <div className="status-popover-header">
-            <span className="status-popover-title">
-              <span className={`status-light ${status.state}`} />
+          <div className="flex items-center justify-between border-b border-border pb-[6px]">
+            <span className="font-semibold text-[11px] flex items-center gap-[6px]">
+              <span className={statusLightClass(status.state)} />
               Backend status
             </span>
             <button
               type="button"
-              className="ghost-button icon-button"
-              style={{ padding: "2px", width: "18px", height: "18px" }}
+              className="w-[18px] h-[18px] p-[2px] border-0 bg-transparent text-muted inline-flex items-center justify-center rounded-[8px] shrink-0 hover:enabled:bg-hover hover:enabled:text-text"
               onClick={() => setShowPopover(false)}
               aria-label="Close status popover"
             >
@@ -64,28 +68,33 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
             </button>
           </div>
 
-          <div className="status-popover-row">
-            <span className="status-popover-label">API URL:</span>
-            <span className="status-popover-value" title={apiBase || ""}>
+          <div className="flex justify-between items-start gap-[8px] text-[10px]">
+            <span className="text-muted shrink-0">API URL:</span>
+            <span
+              className="font-mono text-[10px] break-all text-right"
+              title={apiBase || ""}
+            >
               {apiBase || (isDemo ? "Demo (no backend)" : "(empty)")}
             </span>
           </div>
 
-          <div className="status-popover-row">
-            <span className="status-popover-label">State:</span>
-            <span className="status-popover-value">{status.state}</span>
+          <div className="flex justify-between items-start gap-[8px] text-[10px]">
+            <span className="text-muted shrink-0">State:</span>
+            <span className="font-mono text-[10px] break-all text-right">
+              {status.state}
+            </span>
           </div>
 
-          <div className="status-popover-row">
-            <span className="status-popover-label">Latency:</span>
-            <span className="status-popover-value">
+          <div className="flex justify-between items-start gap-[8px] text-[10px]">
+            <span className="text-muted shrink-0">Latency:</span>
+            <span className="font-mono text-[10px] break-all text-right">
               {status.latencyMs != null ? `${status.latencyMs} ms` : "—"}
             </span>
           </div>
 
-          <div className="status-popover-row">
-            <span className="status-popover-label">Last check:</span>
-            <span className="status-popover-value">
+          <div className="flex justify-between items-start gap-[8px] text-[10px]">
+            <span className="text-muted shrink-0">Last check:</span>
+            <span className="font-mono text-[10px] break-all text-right">
               {status.lastChecked
                 ? status.lastChecked.toLocaleTimeString()
                 : "Never"}
@@ -93,24 +102,32 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
           </div>
 
           {status.details && (
-            <div className="status-popover-chips">
+            <div className="flex gap-[5px] flex-wrap mt-[3px]">
               {typeof status.details.neo4j === "boolean" && (
                 <span
-                  className={`status-chip ${status.details.neo4j ? "ok" : "fail"}`}
+                  className={
+                    status.details.neo4j ? STATUS_CHIP_OK : STATUS_CHIP_FAIL
+                  }
                 >
                   Neo4j: {status.details.neo4j ? "ok" : "failed"}
                 </span>
               )}
               {typeof status.details.chroma === "boolean" && (
                 <span
-                  className={`status-chip ${status.details.chroma ? "ok" : "fail"}`}
+                  className={
+                    status.details.chroma ? STATUS_CHIP_OK : STATUS_CHIP_FAIL
+                  }
                 >
                   Chroma: {status.details.chroma ? "ok" : "failed"}
                 </span>
               )}
               {typeof status.details.llm_configured === "boolean" && (
                 <span
-                  className={`status-chip ${status.details.llm_configured ? "ok" : "fail"}`}
+                  className={
+                    status.details.llm_configured
+                      ? STATUS_CHIP_OK
+                      : STATUS_CHIP_FAIL
+                  }
                 >
                   LLM: {status.details.llm_configured ? "ok" : "missing"}
                 </span>
@@ -119,13 +136,15 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
           )}
 
           {status.message && (
-            <div className="status-popover-error">{status.message}</div>
+            <div className="py-[6px] px-[8px] bg-red-500/8 rounded-[6px] text-red-500 text-[10px] leading-[1.4] break-words">
+              {status.message}
+            </div>
           )}
 
-          <div className="status-popover-actions">
+          <div className="flex gap-[6px] mt-[2px] pt-[6px] border-t border-border">
             <button
               type="button"
-              className="status-popover-btn"
+              className="flex-1 py-[5px] px-[8px] bg-soft border border-border rounded-[6px] text-text text-[10px] font-medium cursor-pointer text-center inline-flex items-center justify-center gap-[4px] transition-all duration-150 hover:bg-hover"
               onClick={() => status.retry()}
             >
               <RotateCw size={11} />
@@ -136,7 +155,7 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
                 href={`${apiBase}/docs`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="status-popover-btn"
+                className="flex-1 py-[5px] px-[8px] bg-soft border border-border rounded-[6px] text-text text-[10px] font-medium cursor-pointer text-center no-underline inline-flex items-center justify-center gap-[4px] transition-all duration-150 hover:bg-hover"
               >
                 Open API docs ↗
               </a>
@@ -148,13 +167,13 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
       <button
         ref={footerBtnRef}
         type="button"
-        className="sidebar-footer"
+        className="flex items-center gap-[6px] mt-[18px] text-[8px] text-muted border-0 bg-transparent px-[4px] w-full cursor-pointer transition-[opacity,color] duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-blue focus-visible:outline-offset-2 focus-visible:rounded-[4px]"
         onClick={() => setShowPopover((open) => !open)}
         aria-expanded={showPopover}
         aria-haspopup="dialog"
         aria-label="Backend status"
       >
-        <span className={`status-light ${status.state}`} />
+        <span className={statusLightClass(status.state)} />
         <span>
           {status.state === "connected" &&
             (status.latencyMs != null
@@ -165,7 +184,7 @@ export default function StatusPopover({ status }: StatusPopoverProps) {
           {status.state === "misconfigured" && "Backend URL misconfigured"}
           {status.state === "demo" && "Demo mode · sample code"}
         </span>
-        <ArrowUpRight size={12} />
+        <ArrowUpRight className="ml-auto" size={12} />
       </button>
     </div>
   );
